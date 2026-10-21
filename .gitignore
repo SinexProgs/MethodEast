@@ -1,0 +1,23 @@
+*.iml
+.gradle
+/build
+!**/src/main/**/build
+!**/src/test/**/build
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+out/
+.cr/
+
+### macOS ###
+.DS_Store
+
+### Gradle ###
+.gradle/
+build/
+**/build/
+
+### Local configuration ###
+local.properties
+.attach_pid*
