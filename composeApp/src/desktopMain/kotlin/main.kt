@@ -7,6 +7,7 @@ import androidx.compose.ui.window.rememberTrayState
 import methodeast.composeapp.generated.resources.Res
 import methodeast.composeapp.generated.resources.avatar
 import org.jetbrains.compose.resources.painterResource
+import java.awt.Dimension
 
 fun main() = application {
     val icon = painterResource(Res.drawable.avatar)
@@ -31,6 +32,7 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "Desktop App Demo using KMP",
     ) {
+        window.minimumSize = Dimension(640, 480)
         App()
     }
 }
