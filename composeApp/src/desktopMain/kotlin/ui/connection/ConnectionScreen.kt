@@ -5,6 +5,7 @@ import androidx.compose.material.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -37,7 +38,8 @@ class ConnectionScreen : Screen {
                 if (uiState.isError) {
                     Text(text = "ОШИБКА", style = MaterialTheme.typography.h2)
                     Text(
-                        text = uiState.errorMessage ?: "Не удалось подключиться к базе данных."
+                        text = uiState.errorMessage ?: "Не удалось подключиться к базе данных.",
+                        textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.padding(8.dp))
                     Button(onClick = viewModel::startConnection) {

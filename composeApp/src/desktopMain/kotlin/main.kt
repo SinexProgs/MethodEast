@@ -5,7 +5,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
 import data.db.PostgresService
-import data.repositories.UsersDataRepository
+import data.repository.UsersDataRepository
 import domain.UsersRepository
 import kotlinx.coroutines.runBlocking
 import methodeast.composeapp.generated.resources.Res

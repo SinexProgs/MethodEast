@@ -2,28 +2,22 @@ package ui.login
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
-import ui.utils.MvvmScreen
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.HomeScreen
-import ui.PostgresDBScreen
+import ui.utils.MvvmScreen
 
 class LoginScreen : Screen {
 
@@ -66,11 +60,16 @@ class LoginScreen : Screen {
                         visualTransformation = PasswordVisualTransformation(),
                         readOnly = uiState.state == LoginState.LOADING,
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { viewModel.tryLogin() }),
                         onValueChange = viewModel::onPasswordChanged
                     )
                     if (uiState.state == LoginState.ERROR) {
-                        Text(text = uiState.errorMessage?: "Ошибка", style = MaterialTheme.typography.caption)
+                        Text(
+                            text = uiState.errorMessage ?: "Ошибка",
+                            style = MaterialTheme.typography.caption,
+                            textAlign = TextAlign.Center
+                        )
                     }
                     Button(
                         enabled = uiState.login.isNotEmpty() && uiState.password.isNotEmpty() && uiState.state != LoginState.LOADING,
@@ -85,6 +84,7 @@ class LoginScreen : Screen {
                             )
                         }
                     }
+                    Calen
                 }
             }
         }
@@ -96,7 +96,7 @@ class LoginScreen : Screen {
 @Composable
 fun LoginScreenPreview() {
     MaterialTheme {
-        Box(modifier = Modifier.background(Color.White)) {
+        Box(modifier = Modifier.background(MaterialTheme.colors.background)) {
             LoginScreen().Content()
         }
     }
