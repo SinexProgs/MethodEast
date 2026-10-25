@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlinxSerialization)
-
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -32,11 +32,13 @@ kotlin {
             implementation(libs.voyager.navigator)
             implementation(libs.voyager.transitions)
 
+            implementation(libs.sqldelight.coroutines)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.postgresql)
             implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.sqldelight.driver.sqlite)
         }
     }
 
@@ -45,6 +47,14 @@ kotlin {
 
 }
 
+sqldelight {
+    databases {
+        create("AppDatabase") {
+            packageName.set("db")
+            dialect(libs.sqldelight.dialect.postgresql)
+        }
+    }
+}
 
 compose.desktop {
     application {

@@ -1,0 +1,33 @@
+import db.UserStatus;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    login VARCHAR(32) UNIQUE NOT NULL,
+    password VARCHAR(128) NOT NULL,
+    first_name VARCHAR(64) NOT NULL,
+    last_name VARCHAR(64) NOT NULL,
+    middle_name VARCHAR(64),
+    hire_date DATE DEFAULT CURRENT_DATE,
+    status VARCHAR(32) AS UserStatus NOT NULL DEFAULT 'ACTIVE'
+);
+
+hasLoginPassword:
+SELECT COUNT(id) = 1
+FROM users
+WHERE login = :login AND password = :password;
+
+selectUsersPaged:
+SELECT id, login, first_name, last_name, middle_name, hire_date, status
+FROM users
+ORDER BY last_name, first_name, middle_name
+LIMIT :users_per_page
+OFFSET :users_per_page * :page;
+
+insertUser:
+INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, status)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+RETURNING *;
+
+deleteUser:
+DELETE FROM users
+WHERE id = ?;

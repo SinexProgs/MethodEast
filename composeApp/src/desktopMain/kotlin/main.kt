@@ -4,35 +4,49 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
+import data.db.PostgresService
+import data.repositories.UsersDataRepository
+import domain.UsersRepository
+import kotlinx.coroutines.runBlocking
 import methodeast.composeapp.generated.resources.Res
 import methodeast.composeapp.generated.resources.avatar
 import org.jetbrains.compose.resources.painterResource
+import service.ServiceLocator
 import java.awt.Dimension
 
-fun main() = application {
-    val icon = painterResource(Res.drawable.avatar)
-    val trayState = rememberTrayState()
-    if (isTraySupported) {
-        Tray(
-            state = trayState,
-            icon = icon,
-            menu = {
-                Item(text = "Send Notification", onClick = {
-                    trayState.sendNotification(
-                        Notification(
-                            title = "Notification",
-                            message = "This is KMP desktop app notification"
+fun main() {
+    registerServices()
+
+    application {
+        val icon = painterResource(Res.drawable.avatar)
+        val trayState = rememberTrayState()
+        if (isTraySupported) {
+            Tray(
+                state = trayState,
+                icon = icon,
+                menu = {
+                    Item(text = "Send Notification", onClick = {
+                        trayState.sendNotification(
+                            Notification(
+                                title = "Notification",
+                                message = "This is KMP desktop app notification"
+                            )
                         )
-                    )
-                })
-            }
-        )
+                    })
+                }
+            )
+        }
+        Window(
+            onCloseRequest = { runBlocking { ServiceLocator.get<PostgresService>().disconnect() }; exitApplication() },
+            title = "Desktop App Demo using KMP",
+        ) {
+            window.minimumSize = Dimension(640, 480)
+            App()
+        }
     }
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "Desktop App Demo using KMP",
-    ) {
-        window.minimumSize = Dimension(640, 480)
-        App()
-    }
+}
+
+private fun registerServices() {
+    ServiceLocator.singleton { PostgresService() }
+    ServiceLocator.singleton<UsersRepository> { UsersDataRepository() }
 }
