@@ -1,4 +1,5 @@
 import db.UserStatus;
+import db.UserRole;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -8,12 +9,22 @@ CREATE TABLE IF NOT EXISTS users (
     last_name VARCHAR(64) NOT NULL,
     middle_name VARCHAR(64),
     hire_date DATE DEFAULT CURRENT_DATE,
-    status VARCHAR(32) AS UserStatus NOT NULL DEFAULT 'ACTIVE'
+    status VARCHAR(32) AS UserStatus NOT NULL DEFAULT 'ACTIVE',
+    -- role VARCHAR(32) AS UserRole NOT NULL DEFAULT 'EMPLOYEE',
+    role_id INT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT
 );
 
 hasLoginPassword:
 SELECT COUNT(id) = 1
 FROM users
+WHERE login = :login AND password = :password;
+
+getByLoginPassword:
+SELECT users.id, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status, users.role_id,
+       roles.name, roles.admin_level, roles.can_add_projects, roles.can_edit_projects,
+       roles.can_contribute_to_assigned_projects
+FROM users
+LEFT JOIN roles ON users.role_id = roles.id
 WHERE login = :login AND password = :password;
 
 selectUsersPaged:
@@ -24,8 +35,8 @@ LIMIT :users_per_page
 OFFSET :users_per_page * :page;
 
 insertUser:
-INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, status)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, status, role_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 RETURNING *;
 
 deleteUser:
