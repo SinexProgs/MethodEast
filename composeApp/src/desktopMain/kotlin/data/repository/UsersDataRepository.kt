@@ -20,7 +20,7 @@ class UsersDataRepository(
     private val postgresService: PostgresService = ServiceLocator.get()
 ) : UsersRepository {
     private val _appLoginState = MutableStateFlow(AppLoginState())
-    val appLoginState: StateFlow<AppLoginState> = _appLoginState.asStateFlow()
+    override val appLoginState: StateFlow<AppLoginState> by lazy { _appLoginState.asStateFlow() }
 
     override suspend fun tryLoginUser(login: String, password: String): Result<UserEntity> {
         return runCatching {
