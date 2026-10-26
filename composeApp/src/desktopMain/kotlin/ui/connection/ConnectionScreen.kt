@@ -1,7 +1,7 @@
 package ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +36,7 @@ class ConnectionScreen : Screen {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (uiState.isError) {
-                    Text(text = "ОШИБКА", style = MaterialTheme.typography.h2)
+                    Text(text = "ОШИБКА", style = MaterialTheme.typography.headlineMedium)
                     Text(
                         text = uiState.errorMessage ?: "Не удалось подключиться к базе данных.",
                         textAlign = TextAlign.Center
@@ -46,8 +46,8 @@ class ConnectionScreen : Screen {
                         Text(text = "Повторить")
                     }
                 } else {
-                    CircularProgressIndicator(strokeWidth = ProgressIndicatorDefaults.StrokeWidth * 2f, modifier = Modifier.size(96.dp))
-                    Text(text = "Подключение...", style = MaterialTheme.typography.h2)
+                    CircularProgressIndicator(strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f, modifier = Modifier.size(96.dp))
+                    Text(text = "Подключение...", style = MaterialTheme.typography.headlineMedium)
                 }
             }
         }

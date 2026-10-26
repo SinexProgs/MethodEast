@@ -12,6 +12,7 @@ import methodeast.composeapp.generated.resources.Res
 import methodeast.composeapp.generated.resources.avatar
 import org.jetbrains.compose.resources.painterResource
 import service.ServiceLocator
+import ui.app.App
 import java.awt.Dimension
 
 fun main() {

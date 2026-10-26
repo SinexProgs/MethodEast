@@ -1,4 +1,4 @@
-package ui
+package ui.postgres
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -10,7 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.*
+import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -35,8 +35,6 @@ import data.db.ConnectionStatus
 import data.db.DbItem
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.ui.tooling.preview.Preview
-import ui.postgres.PostgresUiState
-import ui.postgres.PostgresViewModel
 
 class PostgresDBScreen : Screen {
 
@@ -54,6 +52,7 @@ class PostgresDBScreen : Screen {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun PostgresScreenContent(
         viewModel: PostgresViewModel,
@@ -65,13 +64,17 @@ class PostgresDBScreen : Screen {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    backgroundColor = MaterialTheme.colors.primarySurface,
-                    elevation = 4.dp,
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
                     title = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "PostgreSQL DB Example",
-                                style = MaterialTheme.typography.h6
+                                style = MaterialTheme.typography.titleLarge
                             )
                             Spacer(modifier = Modifier.width(12.dp))
 
@@ -104,7 +107,7 @@ class PostgresDBScreen : Screen {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = MaterialTheme.colors.onPrimary
+                                tint = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     },
@@ -117,14 +120,14 @@ class PostgresDBScreen : Screen {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = "Refresh list",
-                                    tint = MaterialTheme.colors.onPrimary
+                                    tint = MaterialTheme.colorScheme.onPrimary
                                 )
                             }
                         }
                         Button(
                             onClick = { viewModel.toggleSettings() },
                             colors = ButtonDefaults.buttonColors(
-                                backgroundColor = MaterialTheme.colors.secondary
+                                containerColor = MaterialTheme.colorScheme.secondary
                             ),
                             modifier = Modifier.padding(end = 8.dp)
                         ) {
@@ -151,15 +154,15 @@ class PostgresDBScreen : Screen {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                        elevation = 3.dp,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                         shape = RoundedCornerShape(8.dp),
-                        backgroundColor = MaterialTheme.colors.surface
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 text = "PostgreSQL Connection Parameters",
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.subtitle1
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(modifier = Modifier.height(10.dp))
 
@@ -222,7 +225,7 @@ class PostgresDBScreen : Screen {
                                 Button(
                                     onClick = { viewModel.connect() },
                                     enabled = uiState.connectionStatus !is ConnectionStatus.Connecting,
-                                    colors = ButtonDefaults.buttonColors(backgroundColor = MaterialTheme.colors.primary)
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     if (uiState.connectionStatus is ConnectionStatus.Connecting) {
                                         CircularProgressIndicator(
@@ -248,7 +251,7 @@ class PostgresDBScreen : Screen {
                                     OutlinedButton(
                                         onClick = { viewModel.disconnect() }
                                     ) {
-                                        Text("Disconnect", color = MaterialTheme.colors.error)
+                                        Text("Disconnect", color = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
@@ -270,7 +273,7 @@ class PostgresDBScreen : Screen {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 6.dp),
-                        backgroundColor = Color(0xFFFFEBEE),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
                         border = BorderStroke(1.dp, Color(0xFFEF9A9A))
                     ) {
                         Row(
@@ -295,7 +298,7 @@ class PostgresDBScreen : Screen {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = { viewModel.enableDemoMode() },
-                                    colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFFC62828)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text("Try Demo Mode", color = Color.White, fontSize = 11.sp)
@@ -318,7 +321,7 @@ class PostgresDBScreen : Screen {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = "Database not connected",
-                                        style = MaterialTheme.typography.h6,
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = Color.Gray
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -361,7 +364,7 @@ class PostgresDBScreen : Screen {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = "No records in the database table yet",
-                                        style = MaterialTheme.typography.subtitle1,
+                                        style = MaterialTheme.typography.titleMedium,
                                         color = Color.Gray
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -407,8 +410,8 @@ class PostgresDBScreen : Screen {
                 }
                 val isConnected = uiState.connectionStatus is ConnectionStatus.Connected
                 Surface(
-                    elevation = 8.dp,
-                    color = MaterialTheme.colors.surface,
+                    shadowElevation = 8.dp,
+                    color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -456,7 +459,7 @@ class PostgresDBScreen : Screen {
                             modifier = Modifier.height(56.dp),
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(
-                                backgroundColor = MaterialTheme.colors.primary
+                                containerColor = MaterialTheme.colorScheme.primary
                             )
                         ) {
                             if (uiState.isAdding) {
@@ -491,9 +494,9 @@ class PostgresDBScreen : Screen {
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            elevation = 2.dp,
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             shape = RoundedCornerShape(8.dp),
-            backgroundColor = MaterialTheme.colors.surface
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Row(
                 modifier = Modifier
@@ -505,14 +508,14 @@ class PostgresDBScreen : Screen {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colors.primary.copy(alpha = 0.12f))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "#${item.id}",
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colors.primary,
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp,
                         fontFamily = FontFamily.Monospace
                     )
@@ -521,14 +524,14 @@ class PostgresDBScreen : Screen {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.content,
-                        style = MaterialTheme.typography.body1,
+                        style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
                     if (item.createdAt.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Created: ${item.createdAt}",
-                            style = MaterialTheme.typography.caption,
+                            style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray
                         )
                     }
@@ -542,13 +545,13 @@ class PostgresDBScreen : Screen {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colors.error
+                            color = MaterialTheme.colorScheme.error
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Delete row",
-                            tint = MaterialTheme.colors.error
+                            tint = MaterialTheme.colorScheme.error
                         )
                     }
                 }
