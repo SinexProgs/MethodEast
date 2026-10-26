@@ -1,5 +1,6 @@
 package ui.app
 
+import domain.UsersRepository
 import ui.utils.BaseViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -7,7 +8,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.subscribe
 import kotlinx.coroutines.flow.update
+import service.ServiceLocator
 
 data class AppUiState(
     val isDarkTheme: Boolean = true,
@@ -19,6 +25,13 @@ class AppViewModel(isDefaultDarkTheme: Boolean) : BaseViewModel<AppUiState> {
 
     private val _uiState = MutableStateFlow(AppUiState(isDarkTheme = isDefaultDarkTheme))
     override val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
+
+    init {
+        val usersRepository: UsersRepository = ServiceLocator.get()
+        usersRepository.appLoginState.onEach {
+            onIsLoggedInChanged(it.isLoggedIn)
+        }.launchIn(viewModelScope)
+    }
 
     fun onIsDarkThemeChanged(value: Boolean) {
         _uiState.update { it.copy(isDarkTheme = value) }
