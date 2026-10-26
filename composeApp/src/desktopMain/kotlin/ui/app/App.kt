@@ -1,3 +1,5 @@
+package ui.app
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -5,9 +7,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.*
+import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,53 +27,43 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.APICallScreen
 import ui.ConnectionScreen
 import ui.HomeScreen
-import ui.PostgresDBScreen
+import ui.postgres.PostgresDBScreen
 import ui.login.LoginScreen
 
 @Composable
 @Preview
 fun App() {
     val isDefaultDarkTheme = isSystemInDarkTheme()
-    MvvmScreen(factory = { AppViewModel(isDefaultDarkTheme) })
-    { viewModel, uiState ->
+    MvvmScreen(factory = { AppViewModel(isDefaultDarkTheme) }) { viewModel, uiState ->
         AppContent(
-            viewModel = viewModel,
-            uiState = uiState
+            viewModel = viewModel, uiState = uiState
         )
     }
 }
 
 @Composable
 private fun AppContent(
-    viewModel: AppViewModel,
-    uiState: AppUiState
+    viewModel: AppViewModel, uiState: AppUiState
 ) {
-    MaterialTheme(colors = if (uiState.isDarkTheme) DarkColors else LightColors) {
+    MaterialTheme(colorScheme = if (uiState.isDarkTheme) DarkColors else LightColors) {
         Navigator(ConnectionScreen()) { navigator: Navigator ->
             Scaffold(topBar = {
                 AnimatedVisibility(
-                    visible = uiState.isLoggedIn,
-                    enter = expandVertically(),
-                    exit = shrinkVertically()
+                    visible = uiState.isLoggedIn, enter = expandVertically(), exit = shrinkVertically()
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .height(64.dp)
-                            .fillMaxWidth()
-                            .shadow(4.dp)
-                            .background(MaterialTheme.colors.surface)
-                            .padding(horizontal = 16.dp),
+                        modifier = Modifier.height(64.dp).fillMaxWidth().shadow(4.dp)
+                            .background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp),
                     ) {
                         Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                             Image(
                                 bitmap = imageResource(resource = Res.drawable.methodeast),
                                 contentDescription = "MethodEast",
                                 filterQuality = FilterQuality.High
-                            )
-                            /*Text( //TODO logo
+                            )/*Text( //TODO logo
                                 text = "MethodEast",
-                                color = MaterialTheme.colors.onSurface,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )*/
                         }
@@ -98,13 +91,12 @@ private fun AppContent(
 
                         Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.weight(1f).fillMaxHeight()) {
                             IconToggleButton(
-                                checked = uiState.isDarkTheme,
-                                onCheckedChange = viewModel::onIsDarkThemeChanged
+                                checked = uiState.isDarkTheme, onCheckedChange = viewModel::onIsDarkThemeChanged
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Star,
+                                    imageVector = if (uiState.isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
                                     contentDescription = "Переключить тему",
-                                    tint = MaterialTheme.colors.onSurface
+                                    tint = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -112,8 +104,7 @@ private fun AppContent(
                 }
             }) { paddingValues ->
                 SlideTransition(
-                    modifier = Modifier.padding(paddingValues),
-                    navigator = navigator
+                    modifier = Modifier.padding(paddingValues), navigator = navigator
                 )
             }
         }

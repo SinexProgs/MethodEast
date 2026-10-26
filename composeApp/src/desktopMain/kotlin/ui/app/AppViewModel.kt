@@ -1,3 +1,5 @@
+package ui.app
+
 import ui.utils.BaseViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

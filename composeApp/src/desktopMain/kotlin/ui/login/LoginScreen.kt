@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ class LoginScreen : Screen {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "MethodEast", style = MaterialTheme.typography.h1)
+                Text(text = "MethodEast", style = MaterialTheme.typography.displayLarge)
 
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -67,7 +67,7 @@ class LoginScreen : Screen {
                     if (uiState.state == LoginState.ERROR) {
                         Text(
                             text = uiState.errorMessage ?: "Ошибка",
-                            style = MaterialTheme.typography.caption,
+                            style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -79,12 +79,11 @@ class LoginScreen : Screen {
                         Text("Войти")
                         AnimatedVisibility(visible = uiState.state == LoginState.LOADING) {
                             CircularProgressIndicator(
-                                strokeWidth = ProgressIndicatorDefaults.StrokeWidth / 1.5f,
+                                strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth / 1.5f,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
-                    Calen
                 }
             }
         }
@@ -96,7 +95,7 @@ class LoginScreen : Screen {
 @Composable
 fun LoginScreenPreview() {
     MaterialTheme {
-        Box(modifier = Modifier.background(MaterialTheme.colors.background)) {
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
             LoginScreen().Content()
         }
     }

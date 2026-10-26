@@ -47,18 +47,10 @@ class LoginViewModel(
 
         val state = _uiState.value
         viewModelScope.launch(context = Dispatchers.IO) {
-            usersRepository.hasUserWithLoginPassword(state.login, state.password)
-                .onSuccess { hasUser ->
-                    if (hasUser) {
-                        _uiState.update { it.copy(state = LoginState.LOGGED_IN) }
-                        onLogin()
-                    } else
-                        _uiState.update {
-                            it.copy(
-                                state = LoginState.ERROR,
-                                errorMessage = "Неверный логин или пароль"
-                            )
-                        }
+            usersRepository.tryLoginUser(state.login, state.password)
+                .onSuccess {
+                    _uiState.update { it.copy(state = LoginState.LOGGED_IN) }
+                    onLogin()
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(state = LoginState.ERROR, errorMessage = error.localizedMessage) }

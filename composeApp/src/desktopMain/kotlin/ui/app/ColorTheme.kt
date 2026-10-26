@@ -1,5 +1,7 @@
-import androidx.compose.material.darkColors
-import androidx.compose.material.lightColors
+package ui.app
+
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 private val Sage = Color(0xFFA8D5BA)
@@ -11,11 +13,11 @@ private val Rose = Color(0xFFF2A0AC)
 private val Ink = Color(0xFF2F3E36)
 private val InkOnPastel = Color(0xFF1F3A2B)
 
-val LightColors = lightColors(
+val LightColors = lightColorScheme(
     primary = Sage,
-    primaryVariant = SageDark,
+    primaryContainer = SageDark,
     secondary = Peach,
-    secondaryVariant = PeachDark,
+    secondaryContainer = PeachDark,
     background = MistGreen,
     surface = Color.White,
     error = Rose,
@@ -26,11 +28,11 @@ val LightColors = lightColors(
     onError = InkOnPastel
 )
 
-val DarkColors = darkColors(
+val DarkColors = darkColorScheme(
     primary = Color(0xFFB5E2C6),
-    primaryVariant = Sage,
+    primaryContainer = Sage,
     secondary = Color(0xFFF6C9A8),
-    secondaryVariant = PeachDark,
+    secondaryContainer = PeachDark,
     background = Color(0xFF1B2420),
     surface = Color(0xFF25312B),
     error = Rose,

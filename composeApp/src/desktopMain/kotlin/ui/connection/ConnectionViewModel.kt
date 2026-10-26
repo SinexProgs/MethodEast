@@ -62,6 +62,16 @@ class ConnectionViewModel(
                 return@launch
             }
 
+            if (false) { //TODO DELETE DELETE DELETE DELETE
+                _uiState.update {
+                    it.copy(
+                        isError = true,
+                        errorMessage = "Ну просто так блин да класс блин ёмаё привет блин блин блин блин блин блин блин\nклас клас класс класс!!."
+                    )
+                }
+                return@launch
+            }
+
             _uiState.update {
                 it.copy(
                     isError = false,
