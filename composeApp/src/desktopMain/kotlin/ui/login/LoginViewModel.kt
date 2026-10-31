@@ -27,7 +27,6 @@ data class LoginUiState(
 )
 
 class LoginViewModel(
-    private val onLogin: () -> Unit,
     private val usersRepository: UsersRepository = ServiceLocator.get()
 ) : BaseViewModel<LoginUiState> {
     private val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -42,7 +41,7 @@ class LoginViewModel(
 
     fun onPasswordChanged(value: String) = _uiState.update { it.copy(password = value) }
 
-    fun tryLogin() {
+    fun tryLogin(onLogin: () -> Unit) {
         _uiState.update { it.copy(state = LoginState.LOADING) }
 
         val state = _uiState.value

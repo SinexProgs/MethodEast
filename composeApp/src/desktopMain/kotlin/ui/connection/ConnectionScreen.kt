@@ -9,6 +9,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
+import ui.component.BigErrorMessage
 import ui.utils.MvvmScreen
 import ui.connection.ConnectionUiState
 import ui.connection.ConnectionViewModel
@@ -34,19 +35,17 @@ class ConnectionScreen : Screen {
         uiState: ConnectionUiState
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (uiState.isError) {
-                    Text(text = "ОШИБКА", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = uiState.errorMessage ?: "Не удалось подключиться к базе данных.",
-                        textAlign = TextAlign.Center
+            if (uiState.isError) {
+                BigErrorMessage(
+                    errorMessage = uiState.errorMessage ?: "Не удалось подключиться к базе данных.",
+                    onRetry = viewModel::startConnection
+                )
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(
+                        strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f,
+                        modifier = Modifier.size(96.dp)
                     )
-                    Spacer(modifier = Modifier.padding(8.dp))
-                    Button(onClick = viewModel::startConnection) {
-                        Text(text = "Повторить")
-                    }
-                } else {
-                    CircularProgressIndicator(strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f, modifier = Modifier.size(96.dp))
                     Text(text = "Подключение...", style = MaterialTheme.typography.headlineMedium)
                 }
             }

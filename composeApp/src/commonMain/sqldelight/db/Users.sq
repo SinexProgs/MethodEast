@@ -1,5 +1,5 @@
-import db.UserStatus;
-import db.UserRole;
+import entity.UserStatus;
+import entity.UserRole;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -28,11 +28,21 @@ LEFT JOIN roles ON users.role_id = roles.id
 WHERE login = :login AND password = :password;
 
 selectUsersPaged:
-SELECT id, login, first_name, last_name, middle_name, hire_date, status
+SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status, users.role_id,
+       roles.name, roles.admin_level, roles.can_add_projects, roles.can_edit_projects,
+       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports,
+       COUNT(*) OVER () AS total_count
 FROM users
-ORDER BY last_name, first_name, middle_name
-LIMIT :users_per_page
-OFFSET :users_per_page * :page;
+LEFT JOIN roles ON users.role_id = roles.id
+WHERE :searchRegex IS NULL OR users.first_name ~* :searchRegex OR users.last_name ~* :searchRegex
+   OR users.middle_name ~* :searchRegex OR users.login ~* :searchRegex
+ORDER BY
+    CASE WHEN :sortType = 'ROLE' THEN roles.name END,
+    CASE WHEN :sortType = 'HIRE_DATE' THEN users.hire_date END,
+    CASE WHEN :sortType = 'STATUS' THEN users.status END,
+    users.last_name, users.first_name, users.middle_name
+LIMIT :usersPerPage
+OFFSET :usersPerPage * :page;
 
 insertUser:
 INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, status, role_id)

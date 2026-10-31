@@ -1,12 +1,14 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package ui.components
+package ui.component
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -29,7 +31,7 @@ fun DatePickerModal(
         onDismissRequest = onDismiss,
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Отмена")
+                Text(text = "Отмена", color = MaterialTheme.colorScheme.onSurface)
             }
         },
         confirmButton = {
@@ -37,7 +39,7 @@ fun DatePickerModal(
                 onDateSelected(datePickerState.selectedDateMillis)
                 onDismiss()
             }) {
-                Text("ОК")
+                Text(text = "ОК", color = MaterialTheme.colorScheme.onSurface)
             }
         }
     ) {
@@ -45,7 +47,11 @@ fun DatePickerModal(
             DatePicker(state = datePickerState)
         } else {
             DatePicker(state = datePickerState, title = {
-                Text(text = title, modifier = Modifier.padding(DatePickerTitlePadding))
+                Text(
+                    text = title,
+                    color = DatePickerDefaults.colors().titleContentColor,
+                    modifier = Modifier.padding(DatePickerTitlePadding)
+                )
             })
         }
     }

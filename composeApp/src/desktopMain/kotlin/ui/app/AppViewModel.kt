@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.subscribe
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import service.ServiceLocator
 
 data class AppUiState(
@@ -20,14 +21,16 @@ data class AppUiState(
     val isLoggedIn: Boolean = false
 )
 
-class AppViewModel(isDefaultDarkTheme: Boolean) : BaseViewModel<AppUiState> {
+class AppViewModel(
+    isDefaultDarkTheme: Boolean,
+    private val usersRepository: UsersRepository = ServiceLocator.get()
+) : BaseViewModel<AppUiState> {
     private val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val _uiState = MutableStateFlow(AppUiState(isDarkTheme = isDefaultDarkTheme))
     override val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
 
     init {
-        val usersRepository: UsersRepository = ServiceLocator.get()
         usersRepository.appLoginState.onEach {
             onIsLoggedInChanged(it.isLoggedIn)
         }.launchIn(viewModelScope)
@@ -39,5 +42,14 @@ class AppViewModel(isDefaultDarkTheme: Boolean) : BaseViewModel<AppUiState> {
 
     fun onIsLoggedInChanged(value: Boolean) {
         _uiState.update { it.copy(isLoggedIn = value) }
+    }
+
+    fun logout(onLogout: () -> Unit) {
+        viewModelScope.launch(context = Dispatchers.IO) {
+            usersRepository.tryLogoutCurrentUser()
+                .onSuccess {
+                    onLogout()
+                }
+        }
     }
 }

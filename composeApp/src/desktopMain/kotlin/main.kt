@@ -39,7 +39,7 @@ fun main() {
         }
         Window(
             onCloseRequest = { runBlocking { ServiceLocator.get<PostgresService>().disconnect() }; exitApplication() },
-            title = "Desktop App Demo using KMP",
+            title = "MethodEast",
         ) {
             window.minimumSize = Dimension(640, 480)
             App()

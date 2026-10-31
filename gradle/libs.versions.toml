@@ -6,7 +6,7 @@ ktor-client = "2.3.11"
 voyager = "1.1.0-beta01"
 postgresql = "42.7.3"
 coroutines = "1.8.0"
-sqldelight = "2.0.2"
+sqldelight = "2.4.1"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
