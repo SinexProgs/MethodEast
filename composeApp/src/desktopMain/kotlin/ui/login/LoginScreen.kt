@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.HomeScreen
 import ui.utils.MvvmScreen
@@ -25,7 +26,7 @@ class LoginScreen : Screen {
     override fun Content() {
         val navigator = LocalNavigator.current
         MvvmScreen(
-            factory = { LoginViewModel(onLogin = { navigator?.push(HomeScreen()) }) }) { viewModel, uiState ->
+            factory = { LoginViewModel() }) { viewModel, uiState ->
             LoginScreenContent(
                 viewModel = viewModel, uiState = uiState
             )
@@ -36,6 +37,7 @@ class LoginScreen : Screen {
     fun LoginScreenContent(
         viewModel: LoginViewModel, uiState: LoginUiState
     ) {
+        val navigator = LocalNavigator.current
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally
@@ -61,19 +63,28 @@ class LoginScreen : Screen {
                         readOnly = uiState.state == LoginState.LOADING,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { viewModel.tryLogin() }),
+                        keyboardActions = KeyboardActions(onDone = {
+                            viewModel.tryLogin(onLogin = {
+                                navigator?.push(HomeScreen())
+                            })
+                        }),
                         onValueChange = viewModel::onPasswordChanged
                     )
-                    if (uiState.state == LoginState.ERROR) {
+                    AnimatedVisibility(visible = uiState.state == LoginState.ERROR) {
                         Text(
                             text = uiState.errorMessage ?: "Ошибка",
-                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center
                         )
                     }
                     Button(
                         enabled = uiState.login.isNotEmpty() && uiState.password.isNotEmpty() && uiState.state != LoginState.LOADING,
-                        onClick = viewModel::tryLogin,
+                        onClick = {
+                            viewModel.tryLogin(onLogin = {
+                                navigator?.push(HomeScreen())
+                            })
+                        },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Войти")

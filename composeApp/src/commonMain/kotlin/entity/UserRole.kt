@@ -1,4 +1,4 @@
-package db
+package entity
 
 enum class UserRole {
     EMPLOYEE,

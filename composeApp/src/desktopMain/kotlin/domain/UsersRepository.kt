@@ -3,10 +3,20 @@ package domain
 import data.entity.UserEntity
 import data.repository.AppLoginState
 import kotlinx.coroutines.flow.StateFlow
+import entity.UserListSortType
 
 interface UsersRepository {
-    suspend fun tryLoginUser(login: String, password: String): Result<UserEntity>
-    suspend fun hasUserWithLoginPassword(login: String, password: String): Result<Boolean>
     val appLoginState: StateFlow<AppLoginState>
         get
+
+    fun getLoggedUser(): UserEntity?
+    suspend fun tryLoginUser(login: String, password: String): Result<UserEntity>
+    suspend fun tryLogoutCurrentUser(): Result<UserEntity>
+    suspend fun hasUserWithLoginPassword(login: String, password: String): Result<Boolean>
+    suspend fun searchUsersPaged(
+        searchQuery: String,
+        sortType: UserListSortType,
+        currentPage: Long,
+        usersPerPage: Long
+    ): Result<Pair<List<UserEntity>, Long>>
 }
