@@ -40,12 +40,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEntity) -> Unit)? = null) : Screen {
+class UserListScreen : Screen {
+    private val viewModel = UserListViewModel()
+
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
         MvvmScreen(
-            factory = { UserListViewModel() }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             UserListScreenContent(
                 viewModel = viewModel,

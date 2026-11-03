@@ -22,12 +22,13 @@ import ui.HomeScreen
 import ui.utils.MvvmScreen
 
 class LoginScreen : Screen {
+    private val viewModel = LoginViewModel()
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
         MvvmScreen(
-            factory = { LoginViewModel() }) { viewModel, uiState ->
+            viewModel = viewModel) { viewModel, uiState ->
             LoginScreenContent(
                 viewModel = viewModel, uiState = uiState, navigator = navigator
             )

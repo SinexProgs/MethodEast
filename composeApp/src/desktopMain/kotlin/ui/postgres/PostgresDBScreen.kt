@@ -37,12 +37,13 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 class PostgresDBScreen : Screen {
+    private val viewModel = PostgresViewModel()
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
         MvvmScreen(
-            factory = { PostgresViewModel() }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             PostgresScreenContent(
                 viewModel = viewModel,
