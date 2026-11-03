@@ -60,3 +60,16 @@ RETURNING *;
 deleteUser:
 DELETE FROM users
 WHERE id = ?;
+
+selectAllUsersWithRole:
+SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
+       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
+       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+FROM users
+LEFT JOIN roles ON users.role_id = roles.id
+ORDER BY roles.admin_level DESC, roles.name, users.last_name, users.first_name;
+
+updateUserRole:
+UPDATE users
+SET role_id = :roleId
+WHERE id = :id;
