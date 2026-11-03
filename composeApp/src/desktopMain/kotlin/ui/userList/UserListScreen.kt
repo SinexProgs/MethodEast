@@ -30,15 +30,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
 import ui.component.PageNavigationBar
-import ui.component.SimpleAlertDialog
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.userProfile.UserProfileScreen
 import ui.utils.MvvmScreen
 import ui.utils.getDateMillisAsString
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEntity) -> Unit)? = null) : Screen {
     private val viewModel = UserListViewModel()

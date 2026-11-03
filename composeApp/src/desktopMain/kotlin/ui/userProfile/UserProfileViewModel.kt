@@ -64,12 +64,12 @@ class UserProfileViewModel(
         MutableStateFlow(
             value =
                 if (user == null) UserProfileUiState(
-                    loggedInUser = usersRepository.getLoggedUser() ?: throw NullPointerException("Пользователь не в аккаунте"),
+                    loggedInUser = usersRepository.getLoggedInUser() ?: throw NullPointerException("Пользователь не в аккаунте"),
                     state = GeneralScreenState.LOADED
                 )
                 else UserProfileUiState.fromUser(
                     user = user,
-                    loggedInUser = usersRepository.getLoggedUser() ?: throw NullPointerException("Пользователь не в аккаунте")
+                    loggedInUser = usersRepository.getLoggedInUser() ?: throw NullPointerException("Пользователь не в аккаунте")
                 )
         )
     override val uiState: StateFlow<UserProfileUiState> = _uiState.asStateFlow()

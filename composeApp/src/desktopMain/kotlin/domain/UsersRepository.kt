@@ -9,7 +9,7 @@ interface UsersRepository {
     val appLoginState: StateFlow<AppLoginState>
         get
 
-    fun getLoggedUser(): UserEntity?
+    fun getLoggedInUser(): UserEntity?
     suspend fun tryLoginUser(login: String, password: String): Result<UserEntity>
     suspend fun refreshLoggedInUser(): Result<UserEntity>
     suspend fun tryLogoutCurrentUser(): Result<UserEntity>

@@ -28,7 +28,7 @@ class UsersDataRepository(
     private val _appLoginState = MutableStateFlow(AppLoginState())
     override val appLoginState: StateFlow<AppLoginState> = _appLoginState.asStateFlow()
 
-    override fun getLoggedUser(): UserEntity? = _appLoginState.value.loggedInUser
+    override fun getLoggedInUser(): UserEntity? = _appLoginState.value.loggedInUser
 
     override suspend fun tryLoginUser(login: String, password: String): Result<UserEntity> {
         return runCatching {

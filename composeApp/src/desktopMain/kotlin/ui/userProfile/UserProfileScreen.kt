@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +20,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import data.entity.UserEntity
 import ui.component.BigErrorMessage
+import ui.component.DatePickerModal
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.utils.MvvmScreen
@@ -45,13 +47,12 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
     fun UserProfileScreenContent(viewModel: UserProfileViewModel, uiState: UserProfileUiState, navigator: Navigator?) {
         var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
         var showHireDatePicker by remember { mutableStateOf(false) }
-        val interactionSource = remember { MutableInteractionSource() }
-        val isHireDatePressed by interactionSource.collectIsPressedAsState()
+        val hireDateInteractionSource = remember { MutableInteractionSource() }
+        val isHireDatePressed by hireDateInteractionSource.collectIsPressedAsState()
         LaunchedEffect(isHireDatePressed) {
             if (isHireDatePressed)
                 showHireDatePicker = true
         }
-
         val isHigherAdmin =
             uiState.user != null && uiState.user.id != uiState.loggedInUser.id && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
         var isReadOnly =
@@ -137,9 +138,9 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     if (isEditMode) {
                                         Icon(
                                             imageVector = Icons.Default.Edit,
-                                            contentDescription = "Изменить"
+                                            contentDescription = "Применить"
                                         )
-                                        Text("Изменить")
+                                        Text("Применить")
                                     } else {
                                         Icon(
                                             imageVector = Icons.Default.Add,
@@ -177,9 +178,13 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                 OutlinedTextField(
                                     value = if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "...",
                                     label = { Text("Дата найма") },
+                                    trailingIcon = {
+                                        Icon(imageVector = Icons.Default.DateRange, contentDescription = "Календарь")
+                                    },
                                     readOnly = isReadOnly,
                                     singleLine = true,
-                                    onValueChange = {}
+                                    onValueChange = {},
+                                    interactionSource = hireDateInteractionSource
                                 )
                                 OutlinedTextField(
                                     value = uiState.passwordText,
@@ -199,6 +204,12 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
             }
         }
 
+        if (showHireDatePicker) {
+            DatePickerModal(
+                selectedDate = uiState.hireDateMillis,
+                onDateSelected = viewModel::onHireDateChanged,
+                onDismiss = { showHireDatePicker = false })
+        }
         if (isUnsavedChangesDialogOpened) {
             SimplerAlertDialog(
                 onConfirm = {
