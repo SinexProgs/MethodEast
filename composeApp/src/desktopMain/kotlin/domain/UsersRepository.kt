@@ -21,6 +21,7 @@ interface UsersRepository {
         currentPage: Long,
         usersPerPage: Long
     ): Result<Pair<List<UserEntity>, Long>>
+    suspend fun getUserAndPasswordById(id: Int): Result<Pair<UserEntity, String>>
     suspend fun deleteUser(id: Int): Result<Unit>
     suspend fun updateUserRole(userId: Int, newRoleId: Int): Result<Unit>
 }

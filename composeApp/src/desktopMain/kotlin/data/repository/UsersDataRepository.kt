@@ -223,6 +223,43 @@ class UsersDataRepository(
         }
     }
 
+    override suspend fun getUserAndPasswordById(id: Int): Result<Pair<UserEntity, String>> {
+        return runCatching {
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+            val loggedInUser = appLoginState.value.loggedInUser ?: throw NullPointerException("Пользователь не в аккаунте")
+            database.usersQueries.selectWithPasswordById(
+                id
+            ) { id, login, password, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
+                canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports ->
+                Pair(
+                    UserEntity.fromSelectData(
+                        id = id,
+                        login = login,
+                        firstName = firstName,
+                        lastName = lastName,
+                        middleName = middleName,
+                        hireDate = hireDate ?: LocalDate.MIN,
+                        status = status,
+                        roleId = roleId,
+                        roleName = name ?: throw NullPointerException("Роль не найдена"),
+                        roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
+                        roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
+                        roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
+                        roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
+                        roleCanContributeToAssignedProjects = canContributeToAssignedProjects
+                            ?: throw NullPointerException("Роль не найдена"),
+                        roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
+                        roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                    ),
+                    if (loggedInUser.roleEntity.isAdmin && (loggedInUser.id == id || loggedInUser.roleEntity.adminLevel < adminLevel))
+                        password
+                    else
+                        ""
+                )
+            }.executeAsOneOrNull() ?: throw NullPointerException("Пользователь не был найден")
+        }
+    }
+
     override suspend fun deleteUser(id: Int): Result<Unit> {
         return runCatching {
             refreshLoggedInUser()
@@ -236,10 +273,12 @@ class UsersDataRepository(
 
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
 
-            val userToDelete = getUserById(id, database) ?: throw NullPointerException("Удаляемого пользователя не существует")
+            val userToDelete =
+                getUserById(id, database) ?: throw NullPointerException("Удаляемого пользователя не существует")
 
             if (userToDelete.id == state.loggedInUser.id ||
-                userToDelete.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel)
+                userToDelete.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel
+            )
                 throw Exception("Недостаточно прав для удаления этого пользователя")
 
             database.usersQueries.deleteUser(id)

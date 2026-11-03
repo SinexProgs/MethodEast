@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package ui.userProfile
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,14 +16,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import data.entity.UserEntity
+import entity.UserListSortType
+import entity.UserStatus
 import ui.component.BigErrorMessage
 import ui.component.DatePickerModal
+import ui.component.OutlinedGroupBox
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.utils.MvvmScreen
@@ -46,18 +54,17 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
     @Composable
     fun UserProfileScreenContent(viewModel: UserProfileViewModel, uiState: UserProfileUiState, navigator: Navigator?) {
         var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
-        var showHireDatePicker by remember { mutableStateOf(false) }
         val hireDateInteractionSource = remember { MutableInteractionSource() }
         val isHireDatePressed by hireDateInteractionSource.collectIsPressedAsState()
         LaunchedEffect(isHireDatePressed) {
             if (isHireDatePressed)
-                showHireDatePicker = true
+                viewModel.onIsHireDatePickerOpenedChanged(true)
         }
+        val isLoading =
+            uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
         val isHigherAdmin =
             uiState.user != null && uiState.user.id != uiState.loggedInUser.id && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
-        var isReadOnly =
-            uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
-                    || !uiState.loggedInUser.roleEntity.isAdmin || isHigherAdmin
+        var isReadOnly = !uiState.loggedInUser.roleEntity.isAdmin || isHigherAdmin
         var isEditMode = uiState.user != null
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -106,6 +113,7 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                 readOnly = isReadOnly,
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.titleLarge,
+                                enabled = !isLoading,
                                 onValueChange = viewModel::onLastNameChanged,
                                 modifier = Modifier.weight(1f)
                             )
@@ -115,6 +123,7 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                 readOnly = isReadOnly,
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.titleLarge,
+                                enabled = !isLoading,
                                 onValueChange = viewModel::onFirstNameChanged,
                                 modifier = Modifier.weight(1f)
                             )
@@ -124,6 +133,7 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                 readOnly = isReadOnly,
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.titleLarge,
+                                enabled = !isLoading,
                                 onValueChange = viewModel::onMiddleNameChanged,
                                 modifier = Modifier.weight(1f)
                             )
@@ -131,6 +141,7 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                             Button(
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                enabled = !isLoading,
                                 onClick = {},
                                 modifier = Modifier.height(56.dp).align(Alignment.Bottom)
                             ) {
@@ -152,11 +163,15 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
                     Box(
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.TopCenter,
                         modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp)
                     ) {
-                        Row() {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.widthIn(max = 1024.dp)
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                                 if (!isHigherAdmin) {
                                     OutlinedTextField(
@@ -164,7 +179,9 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                         label = { Text("Логин") },
                                         readOnly = isReadOnly,
                                         singleLine = true,
-                                        onValueChange = viewModel::onLoginChanged
+                                        enabled = !isLoading,
+                                        onValueChange = viewModel::onLoginChanged,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                     OutlinedTextField(
                                         value = uiState.passwordText,
@@ -172,31 +189,90 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                         visualTransformation = PasswordVisualTransformation(),
                                         readOnly = isReadOnly,
                                         singleLine = true,
-                                        onValueChange = viewModel::onPasswordChanged
+                                        enabled = !isLoading,
+                                        onValueChange = viewModel::onPasswordChanged,
+                                        modifier = Modifier.fillMaxWidth()
                                     )
+                                    Spacer(modifier = Modifier.height(16.dp))
                                 }
                                 OutlinedTextField(
-                                    value = if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "...",
+                                    value = if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "",
                                     label = { Text("Дата найма") },
                                     trailingIcon = {
                                         Icon(imageVector = Icons.Default.DateRange, contentDescription = "Календарь")
                                     },
-                                    readOnly = isReadOnly,
+                                    readOnly = true,
                                     singleLine = true,
+                                    enabled = !isLoading,
                                     onValueChange = {},
-                                    interactionSource = hireDateInteractionSource
+                                    interactionSource = hireDateInteractionSource,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                                OutlinedTextField(
-                                    value = uiState.passwordText,
-                                    label = { Text("Пароль") },
-                                    visualTransformation = PasswordVisualTransformation(),
-                                    readOnly = isReadOnly,
-                                    singleLine = true,
-                                    onValueChange = viewModel::onPasswordChanged
-                                )
+                                ExposedDropdownMenuBox(
+                                    expanded = uiState.isRolesDropdownExpanded && !isReadOnly,
+                                    onExpandedChange = viewModel::onIsRolesDropdownExpandedChanged,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedTextField(
+                                        value = uiState.selectedRole?.name ?: "...",
+                                        onValueChange = {},
+                                        readOnly = isReadOnly,
+                                        trailingIcon = {
+                                            if (!isReadOnly) ExposedDropdownMenuDefaults.TrailingIcon(
+                                                expanded = uiState.isRolesDropdownExpanded
+                                            )
+                                        },
+                                        label = { Text(text = "Должность") },
+                                        enabled = !isLoading,
+                                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                                    )
+                                    ExposedDropdownMenu(
+                                        expanded = uiState.isRolesDropdownExpanded && !isReadOnly,
+                                        onDismissRequest = { viewModel.onIsRolesDropdownExpandedChanged(false) }
+                                    ) {
+                                        uiState.availableRoles?.forEach {
+                                            DropdownMenuItem(
+                                                text = { Text(text = it.name) },
+                                                enabled = !isLoading,
+                                                onClick = {
+                                                    viewModel.onRoleChanged(it)
+                                                    viewModel.onIsRolesDropdownExpandedChanged(false)
+                                                })
+                                        }
+                                    }
+                                }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-
+                                OutlinedGroupBox(
+                                    title = "Статус",
+                                    enabled = !isLoading,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column {
+                                        UserStatus.entries.forEach { status ->
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.selectable(
+                                                    selected = uiState.selectedStatus == status,
+                                                    enabled = !isLoading && !isReadOnly,
+                                                    onClick = { viewModel.onStatusChanged(status) },
+                                                    role = Role.RadioButton
+                                                ).height(32.dp)
+                                            ) {
+                                                RadioButton(
+                                                    selected = uiState.selectedStatus == status,
+                                                    enabled = !isLoading && !isReadOnly,
+                                                    onClick = null
+                                                )
+                                                Text(
+                                                    text = status.displayName,
+                                                    modifier = Modifier.weight(1f).alpha(if (!isLoading) 1f else 0.5f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -204,11 +280,11 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
             }
         }
 
-        if (showHireDatePicker) {
+        if (uiState.isHireDatePickerOpened) {
             DatePickerModal(
                 selectedDate = uiState.hireDateMillis,
                 onDateSelected = viewModel::onHireDateChanged,
-                onDismiss = { showHireDatePicker = false })
+                onDismiss = { viewModel.onIsHireDatePickerOpenedChanged(false) })
         }
         if (isUnsavedChangesDialogOpened) {
             SimplerAlertDialog(

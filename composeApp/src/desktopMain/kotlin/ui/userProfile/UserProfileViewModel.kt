@@ -32,7 +32,9 @@ data class UserProfileUiState(
     var passwordText: String = "",
     val hireDateMillis: Long? = null,
     val selectedStatus: UserStatus = UserStatus.ACTIVE,
-    val selectedRole: RoleEntity? = null
+    val selectedRole: RoleEntity? = null,
+    val isHireDatePickerOpened: Boolean = false,
+    val isRolesDropdownExpanded: Boolean = false,
 ) {
     companion object {
         fun fromUser(user: UserEntity, loggedInUser: UserEntity): UserProfileUiState {
@@ -90,6 +92,9 @@ class UserProfileViewModel(
     fun onStatusChanged(value: UserStatus) = _uiState.update { it.copy(selectedStatus = value) }
     fun onRoleChanged(value: RoleEntity) = _uiState.update { it.copy(selectedRole = value) }
 
+    fun onIsHireDatePickerOpenedChanged(value: Boolean) = _uiState.update { it.copy(isHireDatePickerOpened = value) }
+    fun onIsRolesDropdownExpandedChanged(value: Boolean) = _uiState.update { it.copy(isRolesDropdownExpanded = value) }
+
     fun getRolesList() {
         _uiState.update { it.copy(rolesLoading = true) }
 
@@ -111,10 +116,16 @@ class UserProfileViewModel(
     }
 
     fun refreshUser() {
+        val state = _uiState.value
+        if (state.user == null) return
+
         _uiState.update { it.copy(state = GeneralScreenState.SILENT_LOADING) }
 
         viewModelScope.launch(context = Dispatchers.IO) {
-            usersRepository
+            usersRepository.getUserAndPasswordById(state.user.id)
+                .onSuccess { (user, password) ->
+                    _uiState.update { it.copy(user = user) }
+                }
         }
     }
 }

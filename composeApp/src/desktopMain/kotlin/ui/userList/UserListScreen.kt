@@ -107,27 +107,30 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                         isError = true
                     )
                     ExposedDropdownMenuBox(
-                        expanded = uiState.sortMenuExpanded,
+                        expanded = uiState.isSortMenuExpanded,
                         onExpandedChange = viewModel::onSortMenuExpandedChanged
                     ) {
                         OutlinedTextField(
                             value = uiState.sortType.displayName,
                             onValueChange = {},
                             readOnly = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = uiState.sortMenuExpanded) },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = uiState.isSortMenuExpanded) },
                             label = { Text(text = "Сортировать по") },
                             enabled = !isLoading,
                             modifier = Modifier.menuAnchor().width(160.dp)
                         )
                         ExposedDropdownMenu(
-                            expanded = uiState.sortMenuExpanded,
+                            expanded = uiState.isSortMenuExpanded,
                             onDismissRequest = { viewModel.onSortMenuExpandedChanged(false) }
                         ) {
                             UserListSortType.entries.forEach {
                                 DropdownMenuItem(
                                     text = { Text(text = it.displayName) },
                                     enabled = !isLoading,
-                                    onClick = { viewModel.onSortTypeChanged(it) })
+                                    onClick = {
+                                        viewModel.onSortTypeChanged(it)
+                                        viewModel.onSortMenuExpandedChanged(false)
+                                    })
                             }
                         }
                     }

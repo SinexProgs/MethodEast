@@ -30,7 +30,10 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.transitions.SlideTransition
 import methodeast.composeapp.generated.resources.Res
 import methodeast.composeapp.generated.resources.methodeast
+import methodeast.composeapp.generated.resources.methodeast_icon
 import org.jetbrains.compose.resources.imageResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.vectorResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.APICallScreen
 import ui.ConnectionScreen
@@ -78,9 +81,9 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         Image(
-                            bitmap = imageResource(resource = Res.drawable.methodeast),
+                            painter = painterResource(resource = Res.drawable.methodeast_icon),
                             contentDescription = "MethodEast",
-                            filterQuality = FilterQuality.High
+                            modifier = Modifier.size(64.dp)
                         )
                         /*Text( //TODO logo
                             text = "MethodEast",
