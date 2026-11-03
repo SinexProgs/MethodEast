@@ -3,6 +3,7 @@ package ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -17,14 +18,20 @@ import ui.login.LoginScreen
 import ui.login.LoginViewModel
 
 class ConnectionScreen : Screen {
-    private val viewModel = ConnectionViewModel(onConnected = { LocalNavigator.current?.push(LoginScreen()) })
+    private val viewModel = ConnectionViewModel()
 
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
         MvvmScreen(
-            factory = { ConnectionViewModel(onConnected = { navigator?.push(LoginScreen()) }) }
+            viewModel = viewModel
         ) { viewModel, uiState ->
+            LaunchedEffect(uiState.isConnected) {
+                if (uiState.isConnected) {
+                    navigator?.replace(LoginScreen())
+                }
+            }
+
             ConnectionScreenContent(
                 viewModel = viewModel,
                 uiState = uiState

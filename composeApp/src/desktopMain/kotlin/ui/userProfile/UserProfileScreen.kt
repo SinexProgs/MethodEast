@@ -25,11 +25,13 @@ import ui.utils.MvvmScreen
 import ui.utils.getDateMillisAsString
 
 class UserProfileScreen(private val user: UserEntity? = null) : Screen {
+    private val viewModel = UserProfileViewModel(user = user)
+
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
         MvvmScreen(
-            factory = { UserProfileViewModel(user = user) }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             UserProfileScreenContent(
                 viewModel = viewModel,
