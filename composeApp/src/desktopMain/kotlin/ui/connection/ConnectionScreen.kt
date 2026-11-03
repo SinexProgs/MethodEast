@@ -14,8 +14,11 @@ import ui.utils.MvvmScreen
 import ui.connection.ConnectionUiState
 import ui.connection.ConnectionViewModel
 import ui.login.LoginScreen
+import ui.login.LoginViewModel
 
 class ConnectionScreen : Screen {
+    private val viewModel = ConnectionViewModel(onConnected = { LocalNavigator.current?.push(LoginScreen()) })
+
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
