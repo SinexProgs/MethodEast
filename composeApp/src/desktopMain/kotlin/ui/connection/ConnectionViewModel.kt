@@ -14,12 +14,12 @@ import kotlinx.coroutines.launch
 import service.ServiceLocator
 
 data class ConnectionUiState(
+    val isConnected: Boolean = false,
     val isError: Boolean = false,
     val errorMessage: String? = null
 )
 
 class ConnectionViewModel(
-    private val onConnected: () -> Unit,
     private val postgresService: PostgresService = ServiceLocator.get()
 ) : BaseViewModel<ConnectionUiState> {
     private val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -46,6 +46,7 @@ class ConnectionViewModel(
             if (pgUser == null) {
                 _uiState.update {
                     it.copy(
+                        isConnected = false,
                         isError = true,
                         errorMessage = "Системная переменная METHODEAST_PG_USER должна быть задана."
                     )
@@ -55,6 +56,7 @@ class ConnectionViewModel(
             if (pgPassword == null) {
                 _uiState.update {
                     it.copy(
+                        isConnected = false,
                         isError = true,
                         errorMessage = "Системная переменная METHODEAST_PG_PASSWORD должна быть задана."
                     )
@@ -65,6 +67,7 @@ class ConnectionViewModel(
             if (false) { //TODO DELETE DELETE DELETE DELETE
                 _uiState.update {
                     it.copy(
+                        isConnected = false,
                         isError = true,
                         errorMessage = "Ну просто так блин да класс блин ёмаё привет блин блин блин блин блин блин блин\nклас клас класс класс!!."
                     )
@@ -74,6 +77,7 @@ class ConnectionViewModel(
 
             _uiState.update {
                 it.copy(
+                    isConnected = false,
                     isError = false,
                     errorMessage = null
                 )
@@ -89,15 +93,16 @@ class ConnectionViewModel(
                 .onSuccess {
                     _uiState.update {
                         it.copy(
+                            isConnected = true,
                             isError = false,
                             errorMessage = null
                         )
                     }
-                    onConnected()
                 }
                 .onFailure { error ->
                     _uiState.update {
                         it.copy(
+                            isConnected = false,
                             isError = true,
                             errorMessage = error.localizedMessage ?: "Не удалось подключиться к базе данных."
                         )

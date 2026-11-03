@@ -40,7 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-class UserListScreen : Screen {
+class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEntity) -> Unit)? = null) : Screen {
     private val viewModel = UserListViewModel()
 
     @Composable
