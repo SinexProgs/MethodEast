@@ -17,6 +17,30 @@ interface BaseViewModel<UiState> {
 }
 
 /**
+ * Generic Composable wrapper that accepts an existing ViewModel (VM) instance
+ * and its UiState, automatically collects the state, and passes both VM and UiState
+ * into the content lambda.
+ *
+ * @param viewModel Existing ViewModel instance.
+ * @param content Composable slot receiving the typed ViewModel and current UiState.
+ */
+@Composable
+fun <VM : BaseViewModel<UiState>, UiState> MvvmScreen(
+    viewModel: VM,
+    content: @Composable (viewModel: VM, uiState: UiState) -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsState()
+
+    DisposableEffect(viewModel) {
+        onDispose {
+            viewModel.onCleared()
+        }
+    }
+
+    content(viewModel, uiState)
+}
+
+/**
  * Generic Composable wrapper that manages the lifecycle of a ViewModel (VM)
  * and its UiState, automatically collects the state, and passes both VM and UiState
  * into the content lambda.
@@ -30,13 +54,5 @@ fun <VM : BaseViewModel<UiState>, UiState> MvvmScreen(
     content: @Composable (viewModel: VM, uiState: UiState) -> Unit
 ) {
     val viewModel = remember { factory() }
-    val uiState by viewModel.uiState.collectAsState()
-
-    DisposableEffect(viewModel) {
-        onDispose {
-            viewModel.onCleared()
-        }
-    }
-
-    content(viewModel, uiState)
+    MvvmScreen(viewModel, content)
 }
