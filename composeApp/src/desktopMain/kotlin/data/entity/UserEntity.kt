@@ -6,6 +6,7 @@ import java.time.ZoneOffset
 
 data class UserEntity(
     val id: Int,
+    val login: String,
     val firstName: String,
     val lastName: String,
     val middleName: String?,
@@ -16,6 +17,7 @@ data class UserEntity(
     companion object {
         fun fromSelectData(
             id: Int,
+            login: String,
             firstName: String,
             lastName: String,
             middleName: String?,
@@ -24,6 +26,7 @@ data class UserEntity(
             roleId: Int,
             roleName: String,
             roleAdminLevel: Short,
+            roleCanViewUsers: Boolean,
             roleCanAddProjects: Boolean,
             roleCanEditProjects: Boolean,
             roleCanContributeToAssignedProjects: Boolean,
@@ -32,6 +35,7 @@ data class UserEntity(
         ): UserEntity {
             return UserEntity(
                 id = id,
+                login = login,
                 firstName = firstName,
                 lastName = lastName,
                 middleName = middleName,
@@ -41,6 +45,7 @@ data class UserEntity(
                     id = roleId,
                     name = roleName,
                     adminLevel = roleAdminLevel,
+                    canViewUsers = roleCanViewUsers,
                     canAddProjects = roleCanAddProjects,
                     canEditProjects = roleCanEditProjects,
                     canContributeToAssignedProjects = roleCanContributeToAssignedProjects,

@@ -19,17 +19,25 @@ SELECT COUNT(id) = 1
 FROM users
 WHERE login = :login AND password = :password;
 
-getByLoginPassword:
-SELECT users.id, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status, users.role_id,
-       roles.name, roles.admin_level, roles.can_add_projects, roles.can_edit_projects,
+selectByLoginPassword:
+SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
+       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
        roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
 FROM users
 LEFT JOIN roles ON users.role_id = roles.id
 WHERE login = :login AND password = :password;
 
+selectById:
+SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
+       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
+       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+FROM users
+LEFT JOIN roles ON users.role_id = roles.id
+WHERE users.id = :id;
+
 selectUsersPaged:
-SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status, users.role_id,
-       roles.name, roles.admin_level, roles.can_add_projects, roles.can_edit_projects,
+SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
+       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
        roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports,
        COUNT(*) OVER () AS total_count
 FROM users
@@ -37,7 +45,7 @@ LEFT JOIN roles ON users.role_id = roles.id
 WHERE :searchRegex IS NULL OR users.first_name ~* :searchRegex OR users.last_name ~* :searchRegex
    OR users.middle_name ~* :searchRegex OR users.login ~* :searchRegex
 ORDER BY
-    CASE WHEN :sortType = 'ROLE' THEN roles.name END,
+    CASE WHEN :sortType = 'ROLE' THEN roles.id END,
     CASE WHEN :sortType = 'HIRE_DATE' THEN users.hire_date END,
     CASE WHEN :sortType = 'STATUS' THEN users.status END,
     users.last_name, users.first_name, users.middle_name

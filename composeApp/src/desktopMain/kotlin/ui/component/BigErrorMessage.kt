@@ -17,7 +17,7 @@ fun BigErrorMessage(errorMessage: String, onRetry: () -> Unit) {
     Column (horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "ОШИБКА",
-            color = MaterialTheme.colorScheme.onError,
+            color = MaterialTheme.colorScheme.onErrorContainer,
             style = MaterialTheme.typography.headlineMedium
         )
         Text(

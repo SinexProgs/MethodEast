@@ -2,77 +2,45 @@
 
 package ui.userList
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.TooltipArea
-import androidx.compose.foundation.VerticalScrollbar
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dangerous
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sick
-import androidx.compose.material.icons.filled.WatchLater
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.Navigator
 import data.entity.UserEntity
 import entity.UserListSortType
 import entity.UserStatus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
+import ui.component.PageNavigationBar
+import ui.component.SimpleAlertDialog
+import ui.component.SimplerAlertDialog
+import ui.entity.GeneralScreenState
+import ui.userProfile.UserProfileScreen
 import ui.utils.MvvmScreen
+import ui.utils.getDateMillisAsString
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZoneId.systemDefault())
-
-class UserListScreen : Screen {
+class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEntity) -> Unit)? = null) : Screen {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.current
@@ -81,18 +49,22 @@ class UserListScreen : Screen {
         ) { viewModel, uiState ->
             UserListScreenContent(
                 viewModel = viewModel,
-                uiState = uiState
+                uiState = uiState,
+                navigator = navigator
             )
         }
     }
 
     @Composable
     private fun UserListScreenContent(
-        viewModel: UserListViewModel,
-        uiState: UserListUiState
+        viewModel: UserListViewModel, uiState: UserListUiState, navigator: Navigator?
     ) {
         val listState = rememberLazyListState()
-        val isLoading = uiState.state == UserListState.LOADING || uiState.state == UserListState.SILENT_LOADING
+        val actionsSnackbarState = remember { SnackbarHostState() }
+        val coroutineScope = rememberCoroutineScope()
+        val isLoading =
+            uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
+        val displayPageNav = uiState.pageCount > 1
         Column(modifier = Modifier.fillMaxSize()) {
             Surface(
                 shadowElevation = 8.dp,
@@ -100,12 +72,26 @@ class UserListScreen : Screen {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
+                    if (uiState.loggedInUser.roleEntity.isAdmin && !isSelectMode) {
+                        Button(
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            onClick = { navigator?.push(UserProfileScreen()) },
+                            modifier = Modifier.height(56.dp).align(Alignment.Bottom)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Добавить"
+                                )
+                                Text("Добавить")
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = uiState.searchText,
                         onValueChange = viewModel::onSearchTextChanged,
@@ -119,7 +105,8 @@ class UserListScreen : Screen {
                                 onSearchEnd = suspend { listState.scrollToItem(0) })
                         }),
                         enabled = !isLoading,
-                        label = { Text("Поиск") }
+                        label = { Text("Поиск") },
+                        isError = true
                     )
                     ExposedDropdownMenuBox(
                         expanded = uiState.sortMenuExpanded,
@@ -146,10 +133,10 @@ class UserListScreen : Screen {
                             }
                         }
                     }
-                    Column {
+                    /*Column {
                         for (status in UserStatus.entries)
                             Button(onClick = { viewModel.testChangeUserStatus(status) }) { Text(status.toString()) }
-                    }
+                    }*/
                     IconButton(
                         onClick = {
                             viewModel.search(
@@ -175,43 +162,48 @@ class UserListScreen : Screen {
             }
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp)
             ) {
                 when {
-                    uiState.state == UserListState.LOADING || (uiState.totalUserCount == 0L && uiState.state == UserListState.SILENT_LOADING) -> {
+                    uiState.state == GeneralScreenState.LOADING || (uiState.totalUserCount == 0L && uiState.state == GeneralScreenState.SILENT_LOADING) -> {
                         CircularProgressIndicator(
                             strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f,
                             modifier = Modifier.size(96.dp)
                         )
                     }
 
-                    uiState.state == UserListState.ERROR -> {
+                    uiState.state == GeneralScreenState.ERROR -> {
                         BigErrorMessage(
                             errorMessage = uiState.errorMessage ?: "Не удалось выполнить поиск.",
                             onRetry = { viewModel.search(onSearchEnd = suspend { listState.scrollToItem(0) }) }
                         )
                     }
 
-                    uiState.totalUserCount == 0L && uiState.state == UserListState.BROWSING -> {
+                    uiState.totalUserCount == 0L && uiState.state == GeneralScreenState.LOADED -> {
                         Text(text = "Ничего не найдено по запросу.", style = MaterialTheme.typography.headlineLarge)
                     }
 
-                    uiState.totalUserCount > 0L && (uiState.state == UserListState.BROWSING || uiState.state == UserListState.SILENT_LOADING) -> {
+                    uiState.totalUserCount > 0L && (uiState.state == GeneralScreenState.LOADED || uiState.state == GeneralScreenState.SILENT_LOADING) -> {
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(end = 16.dp),
                             state = listState,
-                            contentPadding = PaddingValues(12.dp),
+                            contentPadding = PaddingValues(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             items(uiState.users, key = { it.id }) { user ->
                                 UserRowCard(
                                     user = user,
-                                    enabled = isLoading,
-                                    showEditControls = uiState.adminControls
+                                    enabled = !isLoading,
+                                    showLogin = uiState.loggedInUser.roleEntity.isAdmin,
+                                    showEditControls = uiState.loggedInUser.roleEntity.isAdmin
+                                            && (uiState.loggedInUser.roleEntity.adminLevel > user.roleEntity.adminLevel
+                                            || uiState.loggedInUser.id == user.id) && !isSelectMode,
+                                    onOpenUser = { navigator?.push(UserProfileScreen(it)) },
+                                    viewModel = viewModel,
+                                    actionsSnackbarState = actionsSnackbarState,
+                                    coroutineScope = coroutineScope
                                 )
                             }
                         }
@@ -224,93 +216,181 @@ class UserListScreen : Screen {
                         )
                     }
                 }
+                SnackbarHost(
+                    hostState = actionsSnackbarState,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp),
+                    snackbar = { data ->
+                        Snackbar(snackbarData = data)
+                    }
+                )
+            }
+            if (displayPageNav) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                    PageNavigationBar(
+                        currentPage = uiState.currentPage,
+                        pageCount = uiState.pageCount,
+                        maxPagesFromCurrent = 4,
+                        ellipsis = {
+                            Text(text = "...")
+                        },
+                        button = { page, selectedPage ->
+                            FilledIconToggleButton(
+                                checked = page == selectedPage,
+                                enabled = !isLoading,
+                                onCheckedChange = {
+                                    if (it)
+                                        viewModel.switchToPage(
+                                            page = page,
+                                            onSwitch = suspend { listState.scrollToItem(0) })
+                                }
+                            ) {
+                                Text(text = (page + 1).toString())
+                            }
+                        }
+                    )
+                }
             }
         }
     }
 
     @Composable
-    fun UserRowCard(user: UserEntity, enabled: Boolean, showEditControls: Boolean) {
-        var actionsMenuExpanded by remember { mutableStateOf(false) }
+    fun UserRowCard(
+        user: UserEntity,
+        enabled: Boolean,
+        showLogin: Boolean,
+        showEditControls: Boolean,
+        onOpenUser: (UserEntity) -> Unit,
+        viewModel: UserListViewModel,
+        actionsSnackbarState: SnackbarHostState,
+        coroutineScope: CoroutineScope
+    ) {
+        var isActionsMenuExpanded by remember { mutableStateOf(false) }
+        var isDeleteConfirmDialogOpened by remember { mutableStateOf(false) }
+        val fullNameString = "${user.lastName} ${user.firstName}".let {
+            if (user.middleName == null) it else it + " ${user.middleName}"
+        }
+
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().clickable(
+                enabled = enabled,
+                onClick = { if (isSelectMode) onSelect?.invoke(user) else onOpenUser(user) })
         ) {
-            SelectionContainer {
-                Row(modifier = Modifier.padding(16.dp)) {
-                    Column {
+            Row(modifier = Modifier.padding(16.dp)) {
+                Column {
+                    SelectionContainer {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "${user.lastName} ${user.firstName}".let {
-                                    if (user.middleName == null) it else it + " ${user.middleName}"
-                                },
+                                text = fullNameString,
                                 style = MaterialTheme.typography.titleLarge
                             )
+                            if (showLogin) {
+                                Text(
+                                    text = "(${user.login})",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
                             TooltipArea(tooltip = {
                                 Card(
                                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                 ) { Text(text = user.status.displayName, modifier = Modifier.padding(8.dp)) }
                             }) {
-                                Box {
-                                    when (user.status) {
-                                        UserStatus.ON_LEAVE -> Icon(
-                                            imageVector = Icons.Filled.WatchLater,
-                                            contentDescription = user.status.displayName,
-                                            tint = Color(0xFFFFDA03)
-                                        )
-
-                                        UserStatus.SICK_LEAVE -> Icon(
-                                            imageVector = Icons.Filled.Sick,
-                                            contentDescription = user.status.displayName,
-                                            tint = Color(0xFF5F6FF5)
-                                        )
-
-                                        UserStatus.FIRED -> Icon(
-                                            imageVector = Icons.Filled.Dangerous,
-                                            contentDescription = user.status.displayName,
-                                            tint = Color(0xFFCD5C5C)
-                                        )
-
-                                        else -> Unit
-                                    }
-                                    BasicText(
-                                        text = user.status.displayName,
-                                        style = TextStyle(color = Color.Transparent, fontSize = 0.sp)
+                                when (user.status) {
+                                    UserStatus.ON_LEAVE -> Icon(
+                                        imageVector = Icons.Filled.WatchLater,
+                                        contentDescription = user.status.displayName,
+                                        tint = Color(0xFFFFD323)
                                     )
+
+                                    UserStatus.SICK_LEAVE -> Icon(
+                                        imageVector = Icons.Filled.Sick,
+                                        contentDescription = user.status.displayName,
+                                        tint = Color(0xFF5C8AFF)
+                                    )
+
+                                    UserStatus.FIRED -> Icon(
+                                        imageVector = Icons.Filled.Dangerous,
+                                        contentDescription = user.status.displayName,
+                                        tint = Color(0xFFF85467)
+                                    )
+
+                                    else -> Unit
                                 }
                             }
                         }
-                        Text(
-                            text = user.roleEntity.name,
-                            style = MaterialTheme.typography.titleMedium
-                        )
                     }
-                    Box(modifier = Modifier.weight(1f))
-                    Text(text = "Работает с ${dateFormatter.format(Instant.ofEpochMilli(user.hireDateMillis))}")
-                    VerticalDivider()
+                    Text(
+                        text = user.roleEntity.name,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                Box(modifier = Modifier.weight(1f))
+                Text(text = "Работает с ${getDateMillisAsString(user.hireDateMillis)}")
+                if (showEditControls) {
                     Box(modifier = Modifier.align(Alignment.CenterVertically)) {
-                        IconButton(onClick = { actionsMenuExpanded = !actionsMenuExpanded }) {
+                        IconButton(enabled = enabled, onClick = { isActionsMenuExpanded = !isActionsMenuExpanded }) {
                             Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Действия")
                         }
                         DropdownMenu(
-                            expanded = actionsMenuExpanded,
-                            onDismissRequest = { actionsMenuExpanded = false }
+                            expanded = isActionsMenuExpanded,
+                            onDismissRequest = { isActionsMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Option 1") },
-                                onClick = { /* Do something... */ }
+                                text = { Text("Изменить", color = MaterialTheme.colorScheme.onSurface) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        contentDescription = "Изменить"
+                                    )
+                                },
+                                enabled = enabled,
+                                onClick = { onOpenUser(user) }
                             )
                             DropdownMenuItem(
-                                text = { Text("Option 2") },
-                                onClick = { /* Do something... */ }
+                                text = { Text("Удалить", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        contentDescription = "Удалить"
+                                    )
+                                },
+                                enabled = enabled,
+                                onClick = { isDeleteConfirmDialogOpened = true }
                             )
                         }
                     }
                 }
             }
+        }
+        if (isDeleteConfirmDialogOpened) {
+            SimplerAlertDialog(
+                onConfirm = {
+                    viewModel.deleteUser(
+                        user.id,
+                        onSuccess = {
+                            coroutineScope.launch {
+                                actionsSnackbarState.showSnackbar(message = "Пользователь ${fullNameString} (${user.login}) был успешно удалён")
+                            }
+                        },
+                        onError = { errorText ->
+                            coroutineScope.launch {
+                                actionsSnackbarState.showSnackbar(message = "Ошибка: ${errorText}")
+                            }
+                        })
+                    isDeleteConfirmDialogOpened = false
+                },
+                onDismiss = { isDeleteConfirmDialogOpened = false },
+                icon = Icons.Default.Delete,
+                titleText = "Удаление пользователя",
+                text = "Вы уверены, что хотите удалить пользователя ${fullNameString} (${user.login}) из системы? Это действие необратимо!",
+                confirmButtonText = "Удалить"
+            )
         }
     }
 }
