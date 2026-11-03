@@ -5,7 +5,9 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
 import data.db.PostgresService
+import data.repository.RolesDataRepository
 import data.repository.UsersDataRepository
+import domain.RolesRepository
 import domain.UsersRepository
 import kotlinx.coroutines.runBlocking
 import methodeast.composeapp.generated.resources.Res
@@ -50,4 +52,5 @@ fun main() {
 private fun registerServices() {
     ServiceLocator.singleton { PostgresService() }
     ServiceLocator.singleton<UsersRepository> { UsersDataRepository() }
+    ServiceLocator.singleton<RolesRepository> { RolesDataRepository() }
 }

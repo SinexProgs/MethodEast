@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.HomeScreen
@@ -28,16 +29,13 @@ class LoginScreen : Screen {
         MvvmScreen(
             factory = { LoginViewModel() }) { viewModel, uiState ->
             LoginScreenContent(
-                viewModel = viewModel, uiState = uiState
+                viewModel = viewModel, uiState = uiState, navigator = navigator
             )
         }
     }
 
     @Composable
-    fun LoginScreenContent(
-        viewModel: LoginViewModel, uiState: LoginUiState
-    ) {
-        val navigator = LocalNavigator.current
+    fun LoginScreenContent(viewModel: LoginViewModel, uiState: LoginUiState, navigator: Navigator?) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally
@@ -54,7 +52,8 @@ class LoginScreen : Screen {
                         label = { Text("Логин") },
                         readOnly = uiState.state == LoginState.LOADING,
                         singleLine = true,
-                        onValueChange = viewModel::onLoginChanged
+                        onValueChange = viewModel::onLoginChanged,
+                        modifier = Modifier.width(OutlinedTextFieldDefaults.MinWidth)
                     )
                     OutlinedTextField(
                         value = uiState.password,
@@ -68,7 +67,8 @@ class LoginScreen : Screen {
                                 navigator?.push(HomeScreen())
                             })
                         }),
-                        onValueChange = viewModel::onPasswordChanged
+                        onValueChange = viewModel::onPasswordChanged,
+                        modifier = Modifier.width(OutlinedTextFieldDefaults.MinWidth)
                     )
                     AnimatedVisibility(visible = uiState.state == LoginState.ERROR) {
                         Text(

@@ -35,11 +35,11 @@ class LoginViewModel(
     override val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onLoginChanged(value: String) {
-        val value = value.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '_' }
+        val value = value.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '_' }.take(32)
         _uiState.update { it.copy(login = value) }
     }
 
-    fun onPasswordChanged(value: String) = _uiState.update { it.copy(password = value) }
+    fun onPasswordChanged(value: String) = _uiState.update { it.copy(password = value.take(128)) }
 
     fun tryLogin(onLogin: () -> Unit) {
         _uiState.update { it.copy(state = LoginState.LOADING) }

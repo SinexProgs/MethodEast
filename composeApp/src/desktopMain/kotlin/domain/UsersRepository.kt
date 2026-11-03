@@ -11,6 +11,7 @@ interface UsersRepository {
 
     fun getLoggedUser(): UserEntity?
     suspend fun tryLoginUser(login: String, password: String): Result<UserEntity>
+    suspend fun refreshLoggedInUser(): Result<UserEntity>
     suspend fun tryLogoutCurrentUser(): Result<UserEntity>
     suspend fun hasUserWithLoginPassword(login: String, password: String): Result<Boolean>
     suspend fun searchUsersPaged(
@@ -19,4 +20,5 @@ interface UsersRepository {
         currentPage: Long,
         usersPerPage: Long
     ): Result<Pair<List<UserEntity>, Long>>
+    suspend fun deleteUser(id: Int): Result<Unit>
 }
