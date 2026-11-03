@@ -1,5 +1,7 @@
 package ui.userProfile
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +42,14 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
     @Composable
     fun UserProfileScreenContent(viewModel: UserProfileViewModel, uiState: UserProfileUiState, navigator: Navigator?) {
         var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
+        var showHireDatePicker by remember { mutableStateOf(false) }
+        val interactionSource = remember { MutableInteractionSource() }
+        val isHireDatePressed by interactionSource.collectIsPressedAsState()
+        LaunchedEffect(isHireDatePressed) {
+            if (isHireDatePressed)
+                showHireDatePicker = true
+        }
+
         val isHigherAdmin =
             uiState.user != null && uiState.user.id != uiState.loggedInUser.id && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
         var isReadOnly =
@@ -163,11 +173,11 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     )
                                 }
                                 OutlinedTextField(
-                                    value = uiState.loginText,
-                                    label = { Text(if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "...") },
+                                    value = if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "...",
+                                    label = { Text("Дата найма") },
                                     readOnly = isReadOnly,
                                     singleLine = true,
-                                    onValueChange = viewModel::onLoginChanged
+                                    onValueChange = {}
                                 )
                                 OutlinedTextField(
                                     value = uiState.passwordText,
