@@ -1,6 +1,7 @@
 package ui.login
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
@@ -9,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -16,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import methodeast.composeapp.generated.resources.Res
+import methodeast.composeapp.generated.resources.methodeast_logo
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.HomeScreen
 import ui.utils.MvvmScreen
@@ -41,7 +45,13 @@ class LoginScreen : Screen {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "MethodEast", style = MaterialTheme.typography.displayLarge)
+                //Text(text = "MethodEast", style = MaterialTheme.typography.displayLarge)
+                Image(
+                    painter = painterResource(resource = Res.drawable.methodeast_logo),
+                    contentDescription = "MethodEast",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.height(128.dp).aspectRatio(4f)
+                )
 
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),

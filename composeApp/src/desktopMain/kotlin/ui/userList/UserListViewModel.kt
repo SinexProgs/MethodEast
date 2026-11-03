@@ -28,7 +28,7 @@ data class UserListUiState(
     val users: List<UserEntity> = emptyList(),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
     val searchText: String = "",
-    val sortMenuExpanded: Boolean = false,
+    val isSortMenuExpanded: Boolean = false,
     val sortType: UserListSortType = UserListSortType.NAME,
     val lastSearchParams: UserListSearchParams = UserListSearchParams(
         searchText = "",
@@ -52,7 +52,7 @@ class UserListViewModel(
     override val uiState: StateFlow<UserListUiState> = _uiState.asStateFlow()
 
     fun onSearchTextChanged(value: String) = _uiState.update { it.copy(searchText = value) }
-    fun onSortMenuExpandedChanged(value: Boolean) = _uiState.update { it.copy(sortMenuExpanded = value) }
+    fun onSortMenuExpandedChanged(value: Boolean) = _uiState.update { it.copy(isSortMenuExpanded = value) }
     fun onSortTypeChanged(value: UserListSortType) = _uiState.update { it.copy(sortType = value) }
     fun onShowFiredChanged(value: Boolean) = _uiState.update { it.copy(showFired = value) }
     fun testChangeUserStatus(value: UserStatus) {

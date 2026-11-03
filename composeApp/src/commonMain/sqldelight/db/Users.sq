@@ -35,6 +35,14 @@ FROM users
 LEFT JOIN roles ON users.role_id = roles.id
 WHERE users.id = :id;
 
+selectWithPasswordById:
+SELECT users.id, users.login, users.password, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
+       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
+       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+FROM users
+LEFT JOIN roles ON users.role_id = roles.id
+WHERE users.id = :id;
+
 selectUsersPaged:
 SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
        users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
