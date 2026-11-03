@@ -164,6 +164,65 @@ class UsersDataRepository(
         }
     }
 
+    override suspend fun getAllUsers(): Result<List<UserEntity>> {
+        return runCatching {
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+            database.usersQueries.selectAllUsersWithRole { id, login, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
+                                                           canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports ->
+                UserEntity.fromSelectData(
+                    id = id,
+                    login = login,
+                    firstName = firstName,
+                    lastName = lastName,
+                    middleName = middleName,
+                    hireDate = hireDate ?: LocalDate.MIN,
+                    status = status,
+                    roleId = roleId,
+                    roleName = name ?: throw NullPointerException("Роль не найдена"),
+                    roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
+                    roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
+                    roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
+                    roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
+                    roleCanContributeToAssignedProjects = canContributeToAssignedProjects
+                        ?: throw NullPointerException("Роль не найдена"),
+                    roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
+                    roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                )
+            }.executeAsList()
+        }
+    }
+
+    override suspend fun updateUserRole(userId: Int, newRoleId: Int): Result<Unit> {
+        return runCatching {
+            refreshLoggedInUser()
+            val state = _appLoginState.value
+
+            if (!state.isLoggedIn || state.loggedInUser == null)
+                throw Exception("Пользователь не в аккаунте")
+
+            if (!state.loggedInUser.roleEntity.isAdmin)
+                throw Exception("Недостаточно прав для редактирования ролей пользователей")
+
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+
+            val targetUser = getUserById(userId, database) ?: throw NullPointerException("Пользователь не найден")
+
+            if (targetUser.id == state.loggedInUser.id)
+                throw Exception("Нельзя изменить роль самому себе")
+
+            if (targetUser.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel)
+                throw Exception("Недостаточно прав: нельзя изменить роль пользователю со своим уровнем администратора или выше")
+
+            val allRoles = database.rolesQueries.selectAllRoles().executeAsList()
+            val newRole = allRoles.find { it.id == newRoleId } ?: throw NullPointerException("Выбранная роль не найдена")
+            if (newRole.admin_level >= state.loggedInUser.roleEntity.adminLevel) {
+                throw Exception("Нельзя назначить роль с уровнем администратора (), равным или превышающим ваш ()")
+            }
+
+            database.usersQueries.updateUserRole(roleId = newRoleId, id = userId)
+        }
+    }
+
     override suspend fun deleteUser(id: Int): Result<Unit> {
         return runCatching {
             refreshLoggedInUser()
