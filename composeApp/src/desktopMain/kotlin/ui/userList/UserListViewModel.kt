@@ -46,7 +46,7 @@ class UserListViewModel(
 
     private val _uiState = MutableStateFlow(
         UserListUiState(
-            loggedInUser = usersRepository.getLoggedUser() ?: throw NullPointerException("Пользователь не в аккаунте")
+            loggedInUser = usersRepository.getLoggedInUser() ?: throw NullPointerException("Пользователь не в аккаунте")
         )
     )
     override val uiState: StateFlow<UserListUiState> = _uiState.asStateFlow()
