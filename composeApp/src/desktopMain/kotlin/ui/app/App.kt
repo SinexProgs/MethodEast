@@ -40,6 +40,7 @@ import ui.component.SimplerAlertDialog
 import ui.login.LoginScreen
 import ui.postgres.PostgresDBScreen
 import ui.projectList.ProjectListScreen
+import ui.roles.RolesScreen
 import ui.userList.UserListScreen
 import ui.utils.MvvmScreen
 
@@ -109,7 +110,7 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                             HeaderTabButton(
                                 name = "Должности",
                                 icon = Icons.Outlined.WorkOutline,
-                                screenFactory = { HomeScreen() },
+                                screenFactory = { RolesScreen() },
                                 navigator = navigator
                             )
                         }
