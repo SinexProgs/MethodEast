@@ -1,24 +1,26 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package ui.roles
 
 import androidx.compose.foundation.VerticalScrollbar
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.WorkOutline
-import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,12 +29,13 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import data.entity.RoleEntity
 import data.entity.UserEntity
-import entity.UserStatus
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.ui.tooling.preview.Preview
+import ui.app.DarkColors
 import ui.component.BigErrorMessage
+import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.utils.MvvmScreen
-import utils.getDateMillisAsString
 
 class RolesScreen : Screen {
     private val viewModel = RolesViewModel()
@@ -45,20 +48,26 @@ class RolesScreen : Screen {
 
         MvvmScreen(
             viewModel = viewModel
-        ) { viewModel, uiState ->
+        ) { vm, uiState ->
             RolesScreenContent(
                 uiState = uiState,
                 navigator = navigator,
                 snackbarHostState = snackbarHostState,
-                onTabSelected = viewModel::onTabSelected,
-                onRefresh = viewModel::loadData,
-                onSearchQueryChanged = viewModel::onSearchQueryChanged,
-                onRoleFilterChanged = viewModel::onRoleFilterChanged,
-                onShowUsersForRole = viewModel::filterByRoleAndSwitchToUsers,
-                onChangeRoleClick = viewModel::openChangeRoleDialog,
-                onRoleSelected = viewModel::onNewRoleSelected,
-                onConfirmChangeRole = {
-                    viewModel.confirmChangeRole(
+                onRefresh = vm::loadData,
+                onBackClick = { vm.onBackClicked { navigator?.pop() } },
+                onAddNewRoleClick = vm::onAddNewRoleClicked,
+                onRoleClick = vm::onRoleClicked,
+                onRoleNameChanged = vm::onRoleNameChanged,
+                onIsAdminChanged = vm::onIsAdminChanged,
+                onAdminLevelChanged = vm::onAdminLevelChanged,
+                onCanViewUsersChanged = vm::onCanViewUsersChanged,
+                onCanAddProjectsChanged = vm::onCanAddProjectsChanged,
+                onCanEditProjectsChanged = vm::onCanEditProjectsChanged,
+                onCanContributeToAssignedProjectsChanged = vm::onCanContributeToAssignedProjectsChanged,
+                onCanArchiveProjectsChanged = vm::onCanArchiveProjectsChanged,
+                onCanMakeReportsChanged = vm::onCanMakeReportsChanged,
+                onSaveRole = {
+                    vm.saveRole(
                         onSuccess = { msg ->
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(msg)
@@ -66,344 +75,177 @@ class RolesScreen : Screen {
                         },
                         onError = { errorMsg ->
                             coroutineScope.launch {
-                                snackbarHostState.showSnackbar("Ошибка: $errorMsg")
+                                snackbarHostState.showSnackbar(errorMsg)
                             }
                         }
                     )
                 },
-                onDismissChangeRole = viewModel::closeChangeRoleDialog
+                onDeleteRoleClick = vm::openDeleteConfirmDialog,
+                onConfirmDeleteRole = {
+                    vm.deleteRole(
+                        onSuccess = { msg ->
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(msg)
+                            }
+                        },
+                        onError = { errorMsg ->
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(errorMsg)
+                            }
+                        }
+                    )
+                },
+                onDismissDeleteRole = vm::dismissDeleteConfirmDialog,
+                onConfirmDiscardChanges = { vm.confirmDiscardChanges { navigator?.pop() } },
+                onDismissDiscardChanges = vm::dismissDiscardChanges
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RolesScreenContent(
     uiState: RolesUiState,
     navigator: Navigator? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    onTabSelected: (RolesScreenTab) -> Unit = {},
     onRefresh: () -> Unit = {},
-    onSearchQueryChanged: (String) -> Unit = {},
-    onRoleFilterChanged: (Int?) -> Unit = {},
-    onShowUsersForRole: (Int) -> Unit = {},
-    onChangeRoleClick: (UserEntity) -> Unit = {},
-    onRoleSelected: (Int) -> Unit = {},
-    onConfirmChangeRole: () -> Unit = {},
-    onDismissChangeRole: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onAddNewRoleClick: () -> Unit = {},
+    onRoleClick: (RoleEntity) -> Unit = {},
+    onRoleNameChanged: (String) -> Unit = {},
+    onIsAdminChanged: (Boolean) -> Unit = {},
+    onAdminLevelChanged: (String) -> Unit = {},
+    onCanViewUsersChanged: (Boolean) -> Unit = {},
+    onCanAddProjectsChanged: (Boolean) -> Unit = {},
+    onCanEditProjectsChanged: (Boolean) -> Unit = {},
+    onCanContributeToAssignedProjectsChanged: (Boolean) -> Unit = {},
+    onCanArchiveProjectsChanged: (Boolean) -> Unit = {},
+    onCanMakeReportsChanged: (Boolean) -> Unit = {},
+    onSaveRole: () -> Unit = {},
+    onDeleteRoleClick: () -> Unit = {},
+    onConfirmDeleteRole: () -> Unit = {},
+    onDismissDeleteRole: () -> Unit = {},
+    onConfirmDiscardChanges: () -> Unit = {},
+    onDismissDiscardChanges: () -> Unit = {}
 ) {
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            Surface(
-                shadowElevation = 4.dp,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    if (navigator != null) {
-                        IconButton(onClick = { navigator.pop() }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Default.ArrowBack,
-                                contentDescription = "Назад"
-                            )
-                        }
-                    }
+    val isLoading = remember(uiState.state) {
+        uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
+    }
+    val isReadOnly = remember(uiState.isSelectedRoleReadOnly) { uiState.isSelectedRoleReadOnly }
+    val isEditMode = uiState.isEditMode
 
-                    if (uiState.loggedInUser.roleEntity.isAdmin) {
-                        val rolesTabTitle = remember(uiState.roles.size) { "Должности (${uiState.roles.size})" }
-                        val usersTabTitle = remember(uiState.users.size) { "Сотрудники и роли (${uiState.users.size})" }
-
-                        PrimaryTabRow(
-                            selectedTabIndex = uiState.selectedTab.ordinal,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Tab(
-                                selected = uiState.selectedTab == RolesScreenTab.ROLES,
-                                onClick = { onTabSelected(RolesScreenTab.ROLES) },
-                                text = { Text(rolesTabTitle) },
-                                icon = { Icon(Icons.Outlined.WorkOutline, contentDescription = null) }
-                            )
-                            Tab(
-                                selected = uiState.selectedTab == RolesScreenTab.USERS,
-                                onClick = { onTabSelected(RolesScreenTab.USERS) },
-                                text = { Text(usersTabTitle) },
-                                icon = { Icon(Icons.Outlined.People, contentDescription = null) }
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onRefresh,
-                        enabled = uiState.state != GeneralScreenState.LOADING
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Обновить"
-                        )
-                    }
-                }
-            }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        if (!uiState.loggedInUser.roleEntity.isAdmin) {
+            BigErrorMessage(
+                errorMessage = "Доступ ограничен. Только администраторы имеют право просматривать и редактировать должности.",
+                onRetry = onRefresh
+            )
+            return
         }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            if (!uiState.loggedInUser.roleEntity.isAdmin) {
+
+        when (uiState.state) {
+            GeneralScreenState.LOADING -> {
+                CircularProgressIndicator(
+                    strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f,
+                    modifier = Modifier.size(72.dp).align(Alignment.Center)
+                )
+            }
+
+            GeneralScreenState.ERROR -> {
                 BigErrorMessage(
-                    errorMessage = "Доступ ограничен. Только администраторы имеют право просматривать и редактировать должности.",
+                    errorMessage = uiState.errorMessage ?: "Произошла ошибка при загрузке данных.",
                     onRetry = onRefresh
                 )
-                return@Box
             }
 
-            when (uiState.state) {
-                GeneralScreenState.LOADING -> {
-                    CircularProgressIndicator(
-                        strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f,
-                        modifier = Modifier.size(72.dp).align(Alignment.Center)
+            GeneralScreenState.LOADED, GeneralScreenState.SILENT_LOADING -> {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    RolesSidebar(
+                        roles = uiState.roles,
+                        selectedRole = uiState.selectedRole,
+                        navigator = navigator,
+                        onBackClick = onBackClick,
+                        onAddNewRoleClick = onAddNewRoleClick,
+                        onRoleClick = onRoleClick,
+                        modifier = Modifier.width(320.dp).fillMaxHeight()
+                    )
+
+                    VerticalDivider(
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                        thickness = 1.dp
+                    )
+
+                    RoleDetailsEditor(
+                        uiState = uiState,
+                        isLoading = isLoading,
+                        isReadOnly = isReadOnly,
+                        isEditMode = isEditMode,
+                        onRoleNameChanged = onRoleNameChanged,
+                        onIsAdminChanged = onIsAdminChanged,
+                        onAdminLevelChanged = onAdminLevelChanged,
+                        onCanViewUsersChanged = onCanViewUsersChanged,
+                        onCanAddProjectsChanged = onCanAddProjectsChanged,
+                        onCanEditProjectsChanged = onCanEditProjectsChanged,
+                        onCanContributeToAssignedProjectsChanged = onCanContributeToAssignedProjectsChanged,
+                        onCanArchiveProjectsChanged = onCanArchiveProjectsChanged,
+                        onCanMakeReportsChanged = onCanMakeReportsChanged,
+                        onSaveRole = onSaveRole,
+                        onDeleteRoleClick = onDeleteRoleClick,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                 }
-
-                GeneralScreenState.ERROR -> {
-                    BigErrorMessage(
-                        errorMessage = uiState.errorMessage ?: "Произошла ошибка при загрузке данных.",
-                        onRetry = onRefresh
-                    )
-                }
-
-                GeneralScreenState.LOADED, GeneralScreenState.SILENT_LOADING -> {
-                    when (uiState.selectedTab) {
-                        RolesScreenTab.ROLES -> {
-                            RolesTabContent(
-                                uiState = uiState,
-                                onShowUsersForRole = onShowUsersForRole
-                            )
-                        }
-
-                        RolesScreenTab.USERS -> {
-                            UsersTabContent(
-                                uiState = uiState,
-                                onSearchQueryChanged = onSearchQueryChanged,
-                                onRoleFilterChanged = onRoleFilterChanged,
-                                onChangeRoleClick = onChangeRoleClick
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (uiState.userToEditRole != null) {
-                ChangeRoleDialog(
-                    user = uiState.userToEditRole,
-                    loggedInUser = uiState.loggedInUser,
-                    assignableRoles = uiState.assignableRoles,
-                    selectedRoleId = uiState.selectedNewRoleId,
-                    isUpdating = uiState.isUpdatingRole,
-                    onRoleSelected = onRoleSelected,
-                    onConfirm = onConfirmChangeRole,
-                    onDismiss = onDismissChangeRole
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RolesTabContent(
-    uiState: RolesUiState,
-    onShowUsersForRole: (Int) -> Unit
-) {
-    val listState = rememberLazyListState()
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize().padding(end = 16.dp),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(uiState.roles, key = { it.id }) { role ->
-                RoleCard(
-                    role = role,
-                    userCount = remember(role.id) {
-                        uiState.getUserCountForRole(role.id)
-                    },
-                    onShowUsers = { onShowUsersForRole(role.id) }
-                )
             }
         }
 
-        VerticalScrollbar(
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-            adapter = rememberScrollbarAdapter(listState)
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
         )
-    }
-}
 
-@Composable
-private fun RoleCard(
-    role: RoleEntity,
-    userCount: Int,
-    onShowUsers: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val adminBadgeText = remember(role.adminLevel) { "Админ (Уровень ${role.adminLevel})" }
-    val userCountText = remember(userCount) { "$userCount сотр." }
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = role.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    if (role.isAdmin) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Security,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = adminBadgeText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.clickable(
-                        interactionSource = interactionSource,
-                        onClick = onShowUsers,
-                        indication = rememberRipple()
-                    )
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.People,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSecondary,
-                        )
-                        Text(
-                            text = userCountText,
-                            maxLines = 1,
-                            color = MaterialTheme.colorScheme.onSecondary,
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.background)
-
-            Text(
-                text = "Права доступа:",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (uiState.isUnsavedChangesDialogOpened) {
+            SimplerAlertDialog(
+                onConfirm = onConfirmDiscardChanges,
+                onDismiss = onDismissDiscardChanges,
+                icon = Icons.Default.Warning,
+                titleText = "Несохранённые изменения",
+                text = "У вас есть несохранённые изменения! Вы уверены, что хотите отменить их?",
+                confirmButtonText = "Отменить изменения",
+                dismissButtonText = "Продолжить редактирование"
             )
+        }
 
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PermissionRow(label = "Просмотр списка сотрудников", granted = role.canViewUsers)
-                    PermissionRow(label = "Создание проектов", granted = role.canAddProjects)
-                    PermissionRow(label = "Редактирование проектов", granted = role.canEditProjects)
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PermissionRow(
-                        label = "Участие в назначенных проектах",
-                        granted = role.canContributeToAssignedProjects
-                    )
-                    PermissionRow(label = "Архивирование проектов", granted = role.canArchiveProjects)
-                    PermissionRow(label = "Формирование отчётов", granted = role.canMakeReports)
-                }
-            }
+        if (uiState.isDeleteConfirmDialogOpened) {
+            val roleName = remember(uiState.selectedRole?.name) { uiState.selectedRole?.name ?: "" }
+            SimplerAlertDialog(
+                onConfirm = onConfirmDeleteRole,
+                onDismiss = onDismissDeleteRole,
+                icon = Icons.Default.Delete,
+                titleText = "Удаление должности",
+                text = "Вы уверены, что хотите удалить должность «$roleName»? Это действие необратимо!",
+                confirmButtonText = "Удалить",
+                dismissButtonText = "Отмена"
+            )
         }
     }
 }
 
 @Composable
-private fun PermissionRow(label: String, granted: Boolean) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Icon(
-            imageVector = if (granted) Icons.Default.Check else Icons.Default.Close,
-            contentDescription = null,
-            tint = if (granted) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (granted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun UsersTabContent(
-    uiState: RolesUiState,
-    onSearchQueryChanged: (String) -> Unit,
-    onRoleFilterChanged: (Int?) -> Unit,
-    onChangeRoleClick: (UserEntity) -> Unit
+private fun RolesSidebar(
+    roles: List<RoleEntity>,
+    selectedRole: RoleEntity?,
+    navigator: Navigator?,
+    onBackClick: () -> Unit,
+    onAddNewRoleClick: () -> Unit,
+    onRoleClick: (RoleEntity) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
-    var isFilterMenuExpanded by remember { mutableStateOf(false) }
 
-    val currentFilterName = remember(uiState.roles, uiState.selectedRoleIdFilter) {
-        uiState.roles.find { it.id == uiState.selectedRoleIdFilter }?.name ?: "Все должности"
-    }
-    val allRolesDropdownText = remember(uiState.users.size) {
-        "Все должности (${uiState.users.size})"
-    }
-
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 2.dp,
@@ -411,57 +253,205 @@ private fun UsersTabContent(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (navigator != null) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                                contentDescription = "Назад"
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Должности",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Button(
+                    onClick = onAddNewRoleClick,
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "Добавить +",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(roles, key = { it.id }) { role ->
+                    val isSelected = remember(role.id, selectedRole?.id) { role.id == selectedRole?.id }
+
+                    RoleListItem(
+                        role = role,
+                        isSelected = isSelected,
+                        onClick = { onRoleClick(role) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                }
+            }
+
+            VerticalScrollbar(
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+                adapter = rememberScrollbarAdapter(listState)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoleListItem(
+    role: RoleEntity,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val backgroundColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    } else {
+        Color.Transparent
+    }
+
+    Surface(
+        color = backgroundColor,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Text(
+                text = role.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+
+            if (role.isAdmin) {
+                Surface(
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        text = "Ур. ${role.adminLevel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoleDetailsEditor(
+    uiState: RolesUiState,
+    isLoading: Boolean,
+    isReadOnly: Boolean,
+    isEditMode: Boolean,
+    onRoleNameChanged: (String) -> Unit,
+    onIsAdminChanged: (Boolean) -> Unit,
+    onAdminLevelChanged: (String) -> Unit,
+    onCanViewUsersChanged: (Boolean) -> Unit,
+    onCanAddProjectsChanged: (Boolean) -> Unit,
+    onCanEditProjectsChanged: (Boolean) -> Unit,
+    onCanContributeToAssignedProjectsChanged: (Boolean) -> Unit,
+    onCanArchiveProjectsChanged: (Boolean) -> Unit,
+    onCanMakeReportsChanged: (Boolean) -> Unit,
+    onSaveRole: () -> Unit,
+    onDeleteRoleClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
+    val actionButtonText = remember(isEditMode) { if (isEditMode) "Применить" else "Добавить" }
+
+    Column(modifier = modifier) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
             ) {
                 OutlinedTextField(
-                    value = uiState.searchText,
-                    onValueChange = onSearchQueryChanged,
-                    placeholder = { Text("Введите ФИО или логин...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (uiState.searchText.isNotEmpty()) {
-                            IconButton(onClick = { onSearchQueryChanged("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Очистить")
-                            }
-                        }
-                    },
+                    value = uiState.roleNameText,
+                    onValueChange = onRoleNameChanged,
+                    label = { Text("Название должности") },
+                    placeholder = { Text("Введите название должности") },
+                    readOnly = isReadOnly,
+                    enabled = !isLoading,
                     singleLine = true,
-                    modifier = Modifier.weight(1f).padding(top = 8.dp)
+                    textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.weight(1f)
                 )
 
-                ExposedDropdownMenuBox(
-                    expanded = isFilterMenuExpanded,
-                    onExpandedChange = { isFilterMenuExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = currentFilterName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Должность") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isFilterMenuExpanded) },
-                        modifier = Modifier.menuAnchor().width(220.dp)
-                    )
-                    ExposedDropdownMenu(
-                        expanded = isFilterMenuExpanded,
-                        onDismissRequest = { isFilterMenuExpanded = false }
+                if (!isReadOnly) {
+                    Button(
+                        onClick = onSaveRole,
+                        enabled = !isLoading && (uiState.hasUnsavedChanges || !isEditMode),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.height(56.dp).padding(top = 8.dp)
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(allRolesDropdownText) },
-                            onClick = {
-                                onRoleFilterChanged(null)
-                                isFilterMenuExpanded = false
-                            }
-                        )
-                        uiState.roles.forEach { role ->
-                            val count = uiState.getUserCountForRole(role.id)
-                            val roleItemText = remember(role.name, count) { "${role.name} ($count)" }
-                            DropdownMenuItem(
-                                text = { Text(roleItemText) },
-                                onClick = {
-                                    onRoleFilterChanged(role.id)
-                                    isFilterMenuExpanded = false
-                                }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isEditMode) Icons.Default.Edit else Icons.Default.Add,
+                                contentDescription = actionButtonText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = actionButtonText,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    if (isEditMode) {
+                        IconButton(
+                            onClick = onDeleteRoleClick,
+                            enabled = !isLoading,
+                            modifier = Modifier.size(56.dp).padding(top = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Удалить должность",
+                                tint = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -469,349 +459,205 @@ private fun UsersTabContent(
             }
         }
 
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (uiState.filteredUsers.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Сотрудники не найдены",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(end = 16.dp),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(uiState.filteredUsers, key = { it.id }) { user ->
-                        UserRoleRowCard(
-                            user = user,
-                            loggedInUser = uiState.loggedInUser,
-                            canEdit = uiState.canEditUserRole(user),
-                            onChangeRole = { onChangeRoleClick(user) }
-                        )
-                    }
-                }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
 
-                VerticalScrollbar(
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-                    adapter = rememberScrollbarAdapter(listState)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun UserRoleRowCard(
-    user: UserEntity,
-    loggedInUser: UserEntity,
-    canEdit: Boolean,
-    onChangeRole: () -> Unit
-) {
-    val fullName = remember(user.lastName, user.firstName, user.middleName) {
-        "${user.lastName} ${user.firstName}${if (user.middleName != null) " ${user.middleName}" else ""}"
-    }
-    val loginText = remember(user.login) { "(${user.login})" }
-    val roleBadgeText = remember(user.roleEntity.name, user.roleEntity.isAdmin, user.roleEntity.adminLevel) {
-        user.roleEntity.name + if (user.roleEntity.isAdmin) " (Уровень: ${user.roleEntity.adminLevel})" else ""
-    }
-    val hireDateText = remember(user.hireDateMillis) {
-        "Работает с ${getDateMillisAsString(user.hireDateMillis)}"
-    }
-    val disabledButtonText = remember(user.id, loggedInUser.id) {
-        if (user.id == loggedInUser.id) "Ваш аккаунт" else "Недоступно"
-    }
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            if (isReadOnly && uiState.selectedRole != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(8.dp),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 ) {
-                    Text(
-                        text = fullName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = loginText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-
-                    when (user.status) {
-                        UserStatus.ON_LEAVE -> Icon(
-                            imageVector = Icons.Filled.WatchLater,
-                            contentDescription = user.status.displayName,
-                            tint = Color(0xFFFFD323),
-                            modifier = Modifier.size(16.dp)
-                        )
-
-                        UserStatus.SICK_LEAVE -> Icon(
-                            imageVector = Icons.Filled.Sick,
-                            contentDescription = user.status.displayName,
-                            tint = Color(0xFF5C8AFF),
-                            modifier = Modifier.size(16.dp)
-                        )
-
-                        UserStatus.FIRED -> Icon(
-                            imageVector = Icons.Filled.Dangerous,
-                            contentDescription = user.status.displayName,
-                            tint = Color(0xFFF85467),
-                            modifier = Modifier.size(16.dp)
-                        )
-
-                        else -> Unit
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        color = if (user.roleEntity.isAdmin) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(8.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(12.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.outline
+                        )
                         Text(
-                            text = roleBadgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (user.roleEntity.isAdmin) MaterialTheme.colorScheme.onErrorContainer
-                            else MaterialTheme.colorScheme.onSecondary,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            text = "Просмотр в режиме только для чтения: уровень этой должности (${uiState.selectedRole.adminLevel}) выше или равен вашему (${uiState.loggedInUser.roleEntity.adminLevel})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-
-                    Text(
-                        text = hireDateText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        maxLines = 2
-                    )
                 }
             }
-            Button(
-                enabled = canEdit,
-                modifier = Modifier.widthIn(min = 120.dp),
-                onClick = onChangeRole,
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(
+                        enabled = !isReadOnly && !isLoading && uiState.canMakeAdmin,
+                        onClick = { onIsAdminChanged(!uiState.isAdmin) }
+                    )
+                    .padding(vertical = 4.dp)
             ) {
-                if (canEdit) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Изменить")
-                } else {
-                    Text(text = disabledButtonText)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ChangeRoleDialog(
-    user: UserEntity,
-    loggedInUser: UserEntity,
-    assignableRoles: List<RoleEntity>,
-    selectedRoleId: Int?,
-    isUpdating: Boolean,
-    onRoleSelected: (Int) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val fullName = remember(user.lastName, user.firstName, user.middleName) {
-        "${user.lastName} ${user.firstName}${if (user.middleName != null) " ${user.middleName}" else ""}"
-    }
-    val employeeInfoText = remember(fullName, user.login) {
-        "Сотрудник: $fullName (${user.login})"
-    }
-    val currentRoleText = remember(user.roleEntity.name, user.roleEntity.isAdmin, user.roleEntity.adminLevel) {
-        "Текущая должность: ${user.roleEntity.name}" +
-                if (user.roleEntity.isAdmin) " (Уровень: ${user.roleEntity.adminLevel})" else ""
-    }
-    val assignableRolesEmptyText = remember(loggedInUser.roleEntity.adminLevel) {
-        "Нет доступных должностей с уровнем доступа ниже вашего (Уровень ${loggedInUser.roleEntity.adminLevel})."
-    }
-
-    var isDropdownExpanded by remember { mutableStateOf(false) }
-    val currentSelectedRole = remember(assignableRoles, selectedRoleId) {
-        assignableRoles.find { it.id == selectedRoleId }
-    }
-    val selectedRoleDisplayText = remember(currentSelectedRole) {
-        currentSelectedRole?.let {
-            it.name + if (it.isAdmin) " (Админ, Уровень ${it.adminLevel})" else ""
-        } ?: "Выберите должность..."
-    }
-    val permsSummaryText = remember(currentSelectedRole) {
-        if (currentSelectedRole == null) ""
-        else {
-            val perms = buildList {
-                if (currentSelectedRole.canViewUsers) add("Просмотр сотрудников")
-                if (currentSelectedRole.canAddProjects) add("Создание проектов")
-                if (currentSelectedRole.canEditProjects) add("Редактирование проектов")
-                if (currentSelectedRole.canContributeToAssignedProjects) add("Участие в проектах")
-                if (currentSelectedRole.canArchiveProjects) add("Архивирование проектов")
-                if (currentSelectedRole.canMakeReports) add("Формирование отчётов")
-            }
-            if (perms.isEmpty()) "Нет специальных прав" else perms.joinToString(", ")
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = { if (!isUpdating) onDismiss() },
-        title = {
-            Text(
-                text = "Изменение должности",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Checkbox(
+                    checked = uiState.isAdmin,
+                    onCheckedChange = null,
+                    enabled = !isReadOnly && !isLoading && uiState.canMakeAdmin
+                )
                 Text(
-                    text = employeeInfoText,
+                    text = "Админ",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (!isReadOnly && uiState.canMakeAdmin) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(start = 28.dp, bottom = 12.dp)
+            ) {
+                Text(
+                    text = "└",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Text(
+                    text = "Уровень администратора",
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium,
+                    color = if (uiState.isAdmin) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
                 )
-
-                Text(
-                    text = currentRoleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                OutlinedTextField(
+                    value = uiState.adminLevelText,
+                    onValueChange = onAdminLevelChanged,
+                    readOnly = isReadOnly,
+                    enabled = !isLoading && uiState.isAdmin,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.width(84.dp)
                 )
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.background)
-
-                Text(
-                    text = "Выберите новую должность:",
-                    style = MaterialTheme.typography.labelLarge
-                )
-
-                if (assignableRoles.isEmpty()) {
-                    Text(
-                        text = assignableRolesEmptyText,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                } else {
-                    ExposedDropdownMenuBox(
-                        expanded = isDropdownExpanded,
-                        onExpandedChange = { if (!isUpdating) isDropdownExpanded = it }
-                    ) {
-                        OutlinedTextField(
-                            value = selectedRoleDisplayText,
-                            onValueChange = {},
-                            readOnly = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isDropdownExpanded) },
-                            modifier = Modifier.menuAnchor().fillMaxWidth(),
-                            enabled = !isUpdating
-                        )
-
-                        ExposedDropdownMenu(
-                            expanded = isDropdownExpanded,
-                            onDismissRequest = { isDropdownExpanded = false }
-                        ) {
-                            assignableRoles.forEach { role ->
-                                val adminLevelText = remember(role.adminLevel) { "Уровень: ${role.adminLevel}" }
-                                DropdownMenuItem(
-                                    text = {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text(role.name)
-                                            if (role.isAdmin) {
-                                                Text(
-                                                    text = adminLevelText,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.error
-                                                )
-                                            }
-                                        }
-                                    },
-                                    onClick = {
-                                        onRoleSelected(role.id)
-                                        isDropdownExpanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    if (currentSelectedRole != null && currentSelectedRole.id != user.roleEntity.id) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "Права выбранной должности:",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(permsSummaryText, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isUpdating && selectedRoleId != null &&
-                        selectedRoleId != user.roleEntity.id && assignableRoles.isNotEmpty()
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(vertical = 4.dp)
             ) {
-                if (isUpdating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
-                Text("Сохранить")
+                Text(
+                    text = "Разрешения:",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isUpdating
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("Отмена")
+                PermissionCheckboxRow(
+                    label = "Просмотр списка сотрудников",
+                    checked = uiState.effectiveCanViewUsers,
+                    isLockedByAdmin = uiState.isAdmin,
+                    isReadOnly = isReadOnly,
+                    isLoading = isLoading,
+                    onCheckedChange = onCanViewUsersChanged
+                )
+                PermissionCheckboxRow(
+                    label = "Создание проектов",
+                    checked = uiState.effectiveCanAddProjects,
+                    isLockedByAdmin = uiState.isAdmin,
+                    isReadOnly = isReadOnly,
+                    isLoading = isLoading,
+                    onCheckedChange = onCanAddProjectsChanged
+                )
+                PermissionCheckboxRow(
+                    label = "Редактирование проектов",
+                    checked = uiState.effectiveCanEditProjects,
+                    isLockedByAdmin = uiState.isAdmin,
+                    isReadOnly = isReadOnly,
+                    isLoading = isLoading,
+                    onCheckedChange = onCanEditProjectsChanged
+                )
+                PermissionCheckboxRow(
+                    label = "Участие в назначенных проектах",
+                    checked = uiState.effectiveCanContributeToAssignedProjects,
+                    isLockedByAdmin = uiState.isAdmin,
+                    isReadOnly = isReadOnly,
+                    isLoading = isLoading,
+                    onCheckedChange = onCanContributeToAssignedProjectsChanged
+                )
+                PermissionCheckboxRow(
+                    label = "Архивирование проектов",
+                    checked = uiState.effectiveCanArchiveProjects,
+                    isLockedByAdmin = uiState.isAdmin,
+                    isReadOnly = isReadOnly,
+                    isLoading = isLoading,
+                    onCheckedChange = onCanArchiveProjectsChanged
+                )
+                PermissionCheckboxRow(
+                    label = "Формирование отчётов",
+                    checked = uiState.effectiveCanMakeReports,
+                    isLockedByAdmin = uiState.isAdmin,
+                    isReadOnly = isReadOnly,
+                    isLoading = isLoading,
+                    onCheckedChange = onCanMakeReportsChanged
+                )
             }
         }
-    )
+    }
 }
 
-// TODO: DELETE
-/*private val previewAdminUser = UserEntity(
+@Composable
+private fun PermissionCheckboxRow(
+    label: String,
+    checked: Boolean,
+    isLockedByAdmin: Boolean,
+    isReadOnly: Boolean,
+    isLoading: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val isInteractive = !isReadOnly && !isLoading && !isLockedByAdmin
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(
+                enabled = isInteractive,
+                onClick = { onCheckedChange(!checked) }
+            )
+            .padding(vertical = 4.dp)
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = isInteractive
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isInteractive || isLockedByAdmin) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.outline
+            }
+        )
+    }
+}
+
+private val previewAdminUser = UserEntity(
     id = 1,
     login = "alex_admin",
     firstName = "Александр",
@@ -819,8 +665,8 @@ private fun ChangeRoleDialog(
     middleName = "Сергеевич",
     roleEntity = RoleEntity(
         id = 1,
-        name = "Главный администратор",
-        adminLevel = 4,
+        name = "Главный админ",
+        adminLevel = 100,
         canViewUsers = true,
         canAddProjects = true,
         canEditProjects = true,
@@ -833,8 +679,8 @@ private fun ChangeRoleDialog(
 private val previewRoles = listOf(
     RoleEntity(
         id = 1,
-        name = "Главный администратор",
-        adminLevel = 4,
+        name = "Главный админ",
+        adminLevel = 100,
         canViewUsers = true,
         canAddProjects = true,
         canEditProjects = true,
@@ -844,19 +690,8 @@ private val previewRoles = listOf(
     ),
     RoleEntity(
         id = 2,
-        name = "Администратор",
-        adminLevel = 2,
-        canViewUsers = true,
-        canAddProjects = true,
-        canEditProjects = true,
-        canContributeToAssignedProjects = true,
-        canArchiveProjects = false,
-        canMakeReports = true
-    ),
-    RoleEntity(
-        id = 3,
-        name = "Руководитель проектов",
-        adminLevel = -1,
+        name = "Админ",
+        adminLevel = 67,
         canViewUsers = true,
         canAddProjects = true,
         canEditProjects = true,
@@ -865,8 +700,30 @@ private val previewRoles = listOf(
         canMakeReports = true
     ),
     RoleEntity(
+        id = 3,
+        name = "Проектный менеджер",
+        adminLevel = -1,
+        canViewUsers = true,
+        canAddProjects = true,
+        canEditProjects = true,
+        canContributeToAssignedProjects = true,
+        canArchiveProjects = true,
+        canMakeReports = false
+    ),
+    RoleEntity(
         id = 4,
-        name = "Сотрудник",
+        name = "Спец. по отчётам",
+        adminLevel = -1,
+        canViewUsers = false,
+        canAddProjects = false,
+        canEditProjects = false,
+        canContributeToAssignedProjects = false,
+        canArchiveProjects = false,
+        canMakeReports = true
+    ),
+    RoleEntity(
+        id = 5,
+        name = "Методист",
         adminLevel = -1,
         canViewUsers = false,
         canAddProjects = false,
@@ -877,107 +734,94 @@ private val previewRoles = listOf(
     )
 )
 
-private val previewUsers = listOf(
-    previewAdminUser,
-    UserEntity(
-        id = 2,
-        login = "ivanov",
-        firstName = "Иван",
-        lastName = "Иванов",
-        middleName = "Иванович",
-        status = UserStatus.ACTIVE,
-        roleEntity = previewRoles[1]
-    ),
-    UserEntity(
-        id = 3,
-        login = "petrova",
-        firstName = "Анна",
-        lastName = "Петрова",
-        middleName = "Николаевна",
-        status = UserStatus.ON_LEAVE,
-        roleEntity = previewRoles[2]
-    ),
-    UserEntity(
-        id = 4,
-        login = "kuznetsov",
-        firstName = "Дмитрий",
-        lastName = "Кузнецов",
-        middleName = "Алексеевич",
-        status = UserStatus.ACTIVE,
-        roleEntity = previewRoles[3]
-    ),
-    UserEntity(
-        id = 5,
-        login = "super_boss",
-        firstName = "Михаил",
-        lastName = "Васильев",
-        middleName = "Викторович",
-        status = UserStatus.ACTIVE,
-        roleEntity = RoleEntity(
-            id = 5,
-            name = "Владелец системы",
-            adminLevel = 4,
-            canViewUsers = true,
-            canAddProjects = true,
-            canEditProjects = true,
-            canContributeToAssignedProjects = true,
-            canArchiveProjects = true,
-            canMakeReports = true
-        )
-    )
-)
-
 @Preview
 @Composable
-fun RolesScreenRolesTabPreview() {
+fun RolesScreenPreview() {
     MaterialTheme(colorScheme = DarkColors) {
-        RolesScreenContent(
-            uiState = RolesUiState(
-                loggedInUser = previewAdminUser,
-                state = GeneralScreenState.LOADED,
-                roles = previewRoles,
-                users = previewUsers,
-                selectedTab = RolesScreenTab.ROLES
-            )
-        )
-    }
-}
-
-@Preview
-@Composable
-fun RolesScreenUsersTabPreview() {
-    MaterialTheme(colorScheme = DarkColors) {
-        RolesScreenContent(
-            uiState = RolesUiState(
-                loggedInUser = previewAdminUser,
-                state = GeneralScreenState.LOADED,
-                roles = previewRoles,
-                users = previewUsers,
-                selectedTab = RolesScreenTab.USERS
-            )
-        )
-    }
-}
-
-@Preview
-@Composable
-fun RolesScreenChangeRoleDialogPreview() {
-    MaterialTheme(colorScheme = DarkColors) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(1024.dp)
-        ) {
-            var selectedRoleId by remember { mutableStateOf<Int?>(3) }
-            ChangeRoleDialog(
-                user = previewUsers[3],
-                loggedInUser = previewAdminUser,
-                assignableRoles = previewRoles.filter { !it.isAdmin || it.adminLevel < previewAdminUser.roleEntity.adminLevel },
-                selectedRoleId = selectedRoleId,
-                isUpdating = false,
-                onRoleSelected = { selectedRoleId = it },
-                onConfirm = {},
-                onDismiss = {}
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            RolesScreenContent(
+                uiState = RolesUiState.fromRole(
+                    role = previewRoles[1],
+                    loggedInUser = previewAdminUser,
+                    roles = previewRoles
+                )
             )
         }
     }
-}*/
+}
+
+@Preview
+@Composable
+fun RolesScreenRegularRolePreview() {
+    MaterialTheme(colorScheme = DarkColors) {
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            RolesScreenContent(
+                uiState = RolesUiState.fromRole(
+                    role = previewRoles[2],
+                    loggedInUser = previewAdminUser,
+                    roles = previewRoles
+                )
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun RolesScreenCreateNewRolePreview() {
+    MaterialTheme(colorScheme = DarkColors) {
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            RolesScreenContent(
+                uiState = RolesUiState(
+                    loggedInUser = previewAdminUser,
+                    state = GeneralScreenState.LOADED,
+                    roles = previewRoles,
+                    selectedRole = null,
+                    roleNameText = "",
+                    isAdmin = false,
+                    adminLevelText = "0"
+                )
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun RolesScreenReadOnlyPreview() {
+    val regularAdmin = UserEntity(
+        id = 2,
+        login = "admin2",
+        firstName = "Иван",
+        lastName = "Петров",
+        middleName = null,
+        roleEntity = previewRoles[1]
+    )
+    MaterialTheme(colorScheme = DarkColors) {
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            RolesScreenContent(
+                uiState = RolesUiState.fromRole(
+                    role = previewRoles[0],
+                    loggedInUser = regularAdmin,
+                    roles = previewRoles
+                )
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun RolesScreenDarkPreview() {
+    MaterialTheme(colorScheme = DarkColors) {
+        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
+            RolesScreenContent(
+                uiState = RolesUiState.fromRole(
+                    role = previewRoles[1],
+                    loggedInUser = previewAdminUser,
+                    roles = previewRoles
+                )
+            )
+        }
+    }
+}

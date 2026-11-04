@@ -17,9 +17,51 @@ WHERE id = :id;
 
 selectAllRoles:
 SELECT *
-FROM roles;
+FROM roles
+ORDER BY admin_level DESC, name, id;
 
 selectRolesBelowAdminLevel:
 SELECT *
 FROM roles
-WHERE admin_level < :adminLevel;
+WHERE admin_level < :adminLevel
+ORDER BY admin_level DESC, name, id;
+
+insertRole:
+INSERT INTO roles (
+    name,
+    admin_level,
+    can_view_users,
+    can_add_projects,
+    can_edit_projects,
+    can_contribute_to_assigned_projects,
+    can_archive_projects,
+    can_make_reports
+)
+VALUES (
+    :name,
+    :adminLevel,
+    :canViewUsers,
+    :canAddProjects,
+    :canEditProjects,
+    :canContributeToAssignedProjects,
+    :canArchiveProjects,
+    :canMakeReports
+)
+RETURNING id;
+
+updateRole:
+UPDATE roles
+SET
+    name = :name,
+    admin_level = :adminLevel,
+    can_view_users = :canViewUsers,
+    can_add_projects = :canAddProjects,
+    can_edit_projects = :canEditProjects,
+    can_contribute_to_assigned_projects = :canContributeToAssignedProjects,
+    can_archive_projects = :canArchiveProjects,
+    can_make_reports = :canMakeReports
+WHERE id = :id;
+
+deleteRole:
+DELETE FROM roles
+WHERE id = :id;
