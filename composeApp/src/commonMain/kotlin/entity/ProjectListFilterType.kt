@@ -7,5 +7,9 @@ enum class ProjectListFilterType(val displayName: String) {
     IN_PROGRESS("В работе"),
     COMPLETED("Завершённые"),
     CANCELLED("Отменённые"),
-    ARCHIVED("Заархивированные")
+    ARCHIVED("Заархивированные");
+
+    companion object {
+        val ALL = ALL_EXCEPT_ARCHIVED
+    }
 }

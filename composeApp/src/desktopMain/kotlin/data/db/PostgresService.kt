@@ -5,6 +5,8 @@ import app.cash.sqldelight.Query
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.JdbcDriver
 import db.AppDatabase
+import db.Project_stages
+import db.Projects
 import db.Users
 import entity.UserStatus
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +81,12 @@ class PostgresService {
             AppDatabase.Schema.create(sqlDriver)
             val appDb = AppDatabase.Companion(
                 driver = sqlDriver,
+                project_stagesAdapter = Project_stages.Adapter(
+                    statusAdapter = EnumColumnAdapter()
+                ),
+                projectsAdapter = Projects.Adapter(
+                    statusAdapter = EnumColumnAdapter()
+                ),
                 usersAdapter = Users.Adapter(
                     statusAdapter = EnumColumnAdapter()
                 )
