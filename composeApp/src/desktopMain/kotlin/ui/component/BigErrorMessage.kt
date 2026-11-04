@@ -14,14 +14,15 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun BigErrorMessage(errorMessage: String, onRetry: () -> Unit) {
-    Column (horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "ОШИБКА",
-            color = MaterialTheme.colorScheme.onErrorContainer,
+            color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.headlineMedium
         )
         Text(
             text = errorMessage,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.padding(8.dp))

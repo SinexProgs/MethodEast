@@ -11,3 +11,39 @@ CREATE TABLE IF NOT EXISTS project_stages (
     actual_end_date DATE,
     status VARCHAR(32) AS StageStatus NOT NULL DEFAULT 'SCHEDULED'
 );
+
+selectStagesByProjectId:
+SELECT 
+    id,
+    project_id,
+    name,
+    task_description,
+    planned_start_date,
+    planned_end_date,
+    actual_start_date,
+    actual_end_date,
+    status
+FROM project_stages
+WHERE project_id = :projectId
+ORDER BY planned_start_date ASC;
+
+insertStage:
+INSERT INTO project_stages (project_id, name, task_description, planned_start_date, planned_end_date, actual_start_date, actual_end_date, status)
+VALUES (:projectId, :name, :taskDescription, :plannedStartDate, :plannedEndDate, :actualStartDate, :actualEndDate, :status)
+RETURNING id;
+
+updateStage:
+UPDATE project_stages
+SET 
+    name = :name,
+    task_description = :taskDescription,
+    planned_start_date = :plannedStartDate,
+    planned_end_date = :plannedEndDate,
+    actual_start_date = :actualStartDate,
+    actual_end_date = :actualEndDate,
+    status = :status
+WHERE id = :id;
+
+deleteStage:
+DELETE FROM project_stages
+WHERE id = :id;
