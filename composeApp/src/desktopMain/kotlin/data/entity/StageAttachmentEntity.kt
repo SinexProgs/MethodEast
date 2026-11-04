@@ -1,5 +1,7 @@
 package data.entity
 
+import utils.getDateMillisAsString
+import utils.localDateToMillis
 import java.time.LocalDate
 
 data class StageAttachmentEntity(
@@ -11,6 +13,9 @@ data class StageAttachmentEntity(
     val userFullName: String,
     val fileSizeBytes: Long
 ) {
+    val createdDateFormatted: String
+        get() = getDateMillisAsString(localDateToMillis(createdDate))
+
     val fileSizeFormatted: String
         get() {
             val kb = fileSizeBytes / 1024.0
