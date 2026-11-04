@@ -5,7 +5,9 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
 import data.db.PostgresService
+import data.repository.ProjectsDataRepository
 import data.repository.RolesDataRepository
+import domain.ProjectsRepository
 import data.repository.UsersDataRepository
 import domain.RolesRepository
 import domain.UsersRepository
@@ -53,4 +55,5 @@ private fun registerServices() {
     ServiceLocator.singleton { PostgresService() }
     ServiceLocator.singleton<UsersRepository> { UsersDataRepository() }
     ServiceLocator.singleton<RolesRepository> { RolesDataRepository() }
+    ServiceLocator.singleton<ProjectsRepository> { ProjectsDataRepository() }
 }
