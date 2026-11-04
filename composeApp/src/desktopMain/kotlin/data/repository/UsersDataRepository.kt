@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import service.ServiceLocator
+import utils.millisToLocalDate
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
 
@@ -80,7 +81,7 @@ class UsersDataRepository(
             if (!state.isLoggedIn || state.loggedInUser == null)
                 throw Exception("Пользователь не в аккаунте")
 
-            val user = getUserById(state.loggedInUser.id)
+            val user = getUserByIdInternal(state.loggedInUser.id)
                 ?: throw NullPointerException("Пользователя больше не существует")
             if (user.status == UserStatus.FIRED) {
                 _appLoginState.update { it.copy(isLoggedIn = false, loggedInUser = null) }
@@ -205,18 +206,14 @@ class UsersDataRepository(
 
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
 
-            val targetUser = getUserById(userId, database) ?: throw NullPointerException("Пользователь не найден")
-
-            if (targetUser.id == state.loggedInUser.id)
-                throw Exception("Нельзя изменить роль самому себе")
+            val targetUser = getUserByIdInternal(userId, database) ?: throw NullPointerException("Пользователь не найден")
 
             if (targetUser.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel)
-                throw Exception("Недостаточно прав: нельзя изменить роль пользователю со своим уровнем администратора или выше")
+                throw Exception("Недостаточно прав для изменения роли этого пользователя")
 
-            val allRoles = database.rolesQueries.selectAllRoles().executeAsList()
-            val newRole = allRoles.find { it.id == newRoleId } ?: throw NullPointerException("Выбранная роль не найдена")
-            if (newRole.admin_level >= state.loggedInUser.roleEntity.adminLevel) {
-                throw Exception("Нельзя назначить роль с уровнем администратора (), равным или превышающим ваш ()")
+            val assignedRole = database.rolesQueries.selectRole(newRoleId).executeAsOneOrNull() ?: throw NullPointerException("Выбранная роль не найдена")
+            if (assignedRole.admin_level >= state.loggedInUser.roleEntity.adminLevel) {
+                throw Exception("Нельзя назначить роль с уровнем администратора, равным или превышающим ваш")
             }
 
             database.usersQueries.updateUserRole(roleId = newRoleId, id = userId)
@@ -226,7 +223,8 @@ class UsersDataRepository(
     override suspend fun getUserAndPasswordById(id: Int): Result<Pair<UserEntity, String>> {
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
-            val loggedInUser = appLoginState.value.loggedInUser ?: throw NullPointerException("Пользователь не в аккаунте")
+            val loggedInUser =
+                appLoginState.value.loggedInUser ?: throw NullPointerException("Пользователь не в аккаунте")
             database.usersQueries.selectWithPasswordById(
                 id
             ) { id, login, password, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
@@ -251,12 +249,50 @@ class UsersDataRepository(
                         roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
                         roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
                     ),
-                    if (loggedInUser.roleEntity.isAdmin && (loggedInUser.id == id || loggedInUser.roleEntity.adminLevel < adminLevel))
+                    if (loggedInUser.roleEntity.isAdmin && (loggedInUser.id == id || loggedInUser.roleEntity.adminLevel > adminLevel))
                         password
                     else
                         ""
                 )
             }.executeAsOneOrNull() ?: throw NullPointerException("Пользователь не был найден")
+        }
+    }
+
+    override suspend fun insertUser(
+        login: String,
+        password: String,
+        firstName: String,
+        lastName: String,
+        middleName: String?,
+        hireDate: Long,
+        status: UserStatus,
+        roleId: Int
+    ): Result<Int> {
+        return runCatching {
+            refreshLoggedInUser()
+            val state = _appLoginState.value
+
+            if (!state.isLoggedIn || state.loggedInUser == null)
+                throw Exception("Пользователь не в аккаунте")
+
+            if (!state.loggedInUser.roleEntity.isAdmin)
+                throw Exception("Недостаточно прав для создания пользователей")
+
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+
+            val assignedRole = database.rolesQueries.selectRole(roleId).executeAsOneOrNull() ?: throw NullPointerException("Выбранная роль не найдена")
+            if (assignedRole.admin_level >= state.loggedInUser.roleEntity.adminLevel)
+                throw Exception("Нельзя назначить роль с уровнем администратора, равным или превышающим ваш")
+
+            database.usersQueries.insertUser(
+                login = login,
+                password = password,
+                firstName = firstName,
+                lastName = lastName,
+                middleName = middleName,
+                hireDate = millisToLocalDate(hireDate),
+                status = status,
+                roleId = roleId).executeAsOne()
         }
     }
 
@@ -274,18 +310,73 @@ class UsersDataRepository(
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
 
             val userToDelete =
-                getUserById(id, database) ?: throw NullPointerException("Удаляемого пользователя не существует")
+                getUserByIdInternal(id, database) ?: throw NullPointerException("Удаляемого пользователя не существует")
 
             if (userToDelete.id == state.loggedInUser.id ||
                 userToDelete.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel
-            )
+            ) {
                 throw Exception("Недостаточно прав для удаления этого пользователя")
+            }
 
             database.usersQueries.deleteUser(id)
         }
     }
 
-    private fun getUserById(
+    override suspend fun updateUser(
+        id: Int,
+        login: String?,
+        password: String?,
+        firstName: String?,
+        lastName: String?,
+        middleName: String?,
+        hireDate: Long?,
+        status: UserStatus?,
+        roleId: Int?
+    ): Result<Unit> {
+        return runCatching {
+            refreshLoggedInUser()
+            val state = _appLoginState.value
+
+            if (!state.isLoggedIn || state.loggedInUser == null)
+                throw Exception("Пользователь не в аккаунте")
+
+            if (!state.loggedInUser.roleEntity.isAdmin)
+                throw Exception("Недостаточно прав для редактирования пользователей")
+
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+
+            val userToEdit =
+                getUserByIdInternal(id, database) ?: throw NullPointerException("Редактируемого пользователя не существует")
+
+            if (userToEdit.id != state.loggedInUser.id &&
+                userToEdit.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel
+            ) {
+                throw Exception("Недостаточно прав для редактирования этого пользователя")
+            }
+
+            if (roleId != null) {
+                val assignedRole = database.rolesQueries.selectRole(roleId).executeAsOneOrNull() ?: throw NullPointerException("Выбранная роль не найдена")
+                if (assignedRole.admin_level >= state.loggedInUser.roleEntity.adminLevel)
+                    throw Exception("Нельзя назначить роль с уровнем администратора, равным или превышающим ваш")
+            }
+
+            database.usersQueries.updateUser(
+                login = login,
+                password = password,
+                firstName = firstName,
+                lastName = lastName,
+                middleName = middleName,
+                hireDate = if (hireDate == null) null else millisToLocalDate(hireDate),
+                status = status,
+                roleId = roleId,
+                id = id
+            )
+        }
+    }
+
+    fun getUserById(id: Int) = getUserByIdInternal(id)
+
+    private fun getUserByIdInternal(
         id: Int,
         database: AppDatabase = postgresService.database
             ?: throw NullPointerException("База данных не инициализирована")

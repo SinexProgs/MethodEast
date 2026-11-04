@@ -4,6 +4,7 @@ import data.entity.UserEntity
 import data.repository.AppLoginState
 import kotlinx.coroutines.flow.StateFlow
 import entity.UserListSortType
+import entity.UserStatus
 
 interface UsersRepository {
     val appLoginState: StateFlow<AppLoginState>
@@ -21,7 +22,29 @@ interface UsersRepository {
         currentPage: Long,
         usersPerPage: Long
     ): Result<Pair<List<UserEntity>, Long>>
+
     suspend fun getUserAndPasswordById(id: Int): Result<Pair<UserEntity, String>>
+    suspend fun insertUser(
+        login: String,
+        password: String,
+        firstName: String,
+        lastName: String,
+        middleName: String?,
+        hireDate: Long,
+        status: UserStatus,
+        roleId: Int
+    ): Result<Int>
     suspend fun deleteUser(id: Int): Result<Unit>
+    suspend fun updateUser(
+        id: Int,
+        login: String?,
+        password: String?,
+        firstName: String?,
+        lastName: String?,
+        middleName: String?,
+        hireDate: Long?,
+        status: UserStatus?,
+        roleId: Int?
+    ): Result<Unit>
     suspend fun updateUserRole(userId: Int, newRoleId: Int): Result<Unit>
 }

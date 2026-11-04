@@ -63,7 +63,7 @@ class UserListViewModel(
     }
 
     init {
-        search(loadSilently = false)
+        //search(loadSilently = false)
         println("reveal the hi")
     }
 
@@ -78,6 +78,7 @@ class UserListViewModel(
         resetPage: Boolean = true
     ) {
         var state = _uiState.value
+
         _uiState.update {
             it.copy(
                 state = if (loadSilently) GeneralScreenState.SILENT_LOADING else GeneralScreenState.LOADING,
@@ -85,7 +86,7 @@ class UserListViewModel(
                     state.searchText,
                     state.sortType
                 ) else state.lastSearchParams,
-                currentPage = if (resetPage) 0 else state.currentPage.coerceIn(0..<state.pageCount),
+                currentPage = if (resetPage || state.pageCount == 0L) 0 else state.currentPage.coerceIn(0..<state.pageCount),
             )
         }
         state = _uiState.value

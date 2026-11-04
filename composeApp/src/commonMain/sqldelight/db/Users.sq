@@ -62,8 +62,8 @@ OFFSET :usersPerPage * :page;
 
 insertUser:
 INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, status, role_id)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING *;
+VALUES (:login, :password, :firstName, :lastName, :middleName, :hireDate, :status, :roleId)
+RETURNING id;
 
 deleteUser:
 DELETE FROM users
@@ -76,6 +76,22 @@ SELECT users.id, users.login, users.first_name, users.last_name, users.middle_na
 FROM users
 LEFT JOIN roles ON users.role_id = roles.id
 ORDER BY roles.admin_level DESC, roles.name, users.last_name, users.first_name;
+
+updateUser:
+UPDATE users
+SET
+    login = COALESCE(:login, login),
+    password = COALESCE(:password, password),
+    first_name = COALESCE(:firstName, first_name),
+    last_name = COALESCE(:lastName, last_name),
+    middle_name = CASE
+        WHEN :middleName IS NULL THEN middle_name
+        ELSE NULLIF(:middleName, '')
+    END,
+    hire_date = COALESCE(:hireDate, hire_date),
+    status = COALESCE(:status, status),
+    role_id = COALESCE(:roleId, role_id)
+WHERE id = :id;
 
 updateUserRole:
 UPDATE users

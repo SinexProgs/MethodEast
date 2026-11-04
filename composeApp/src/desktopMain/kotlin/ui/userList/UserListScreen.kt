@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalVoyagerApi::class)
 
 package ui.userList
 
@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.core.annotation.ExperimentalVoyagerApi
+import cafe.adriel.voyager.core.lifecycle.LifecycleEffect
+import cafe.adriel.voyager.core.lifecycle.LifecycleEffectOnce
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
@@ -34,7 +37,7 @@ import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.userProfile.UserProfileScreen
 import ui.utils.MvvmScreen
-import ui.utils.getDateMillisAsString
+import utils.getDateMillisAsString
 
 class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEntity) -> Unit)? = null) : Screen {
     private val viewModel = UserListViewModel()
@@ -51,6 +54,10 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                 navigator = navigator
             )
         }
+
+        LaunchedEffect(Unit) {
+            viewModel.search(loadSilently = false, onSearchEnd = null, updateSearchParams = false, resetPage = false)
+        }
     }
 
     @Composable
@@ -63,6 +70,7 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
         val isLoading =
             uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
         val displayPageNav = uiState.pageCount > 1
+
         Column(modifier = Modifier.fillMaxSize()) {
             Surface(
                 shadowElevation = 8.dp,
@@ -141,7 +149,7 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                     IconButton(
                         onClick = {
                             viewModel.search(
-                                loadSilently = true,
+                                loadSilently = false,
                                 onSearchEnd = suspend { listState.scrollToItem(0) })
                         },
                         enabled = !isLoading,
