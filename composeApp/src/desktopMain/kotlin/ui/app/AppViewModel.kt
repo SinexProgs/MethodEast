@@ -37,8 +37,9 @@ class AppViewModel(
         usersRepository.appLoginState.onEach { new ->
             val wasLoggedIn = _uiState.value.isLoggedIn
             _uiState.update { it.copy(isLoggedIn = new.isLoggedIn, loggedInUser = new.loggedInUser) }
-            if (wasLoggedIn)
+            if (wasLoggedIn && !new.isLoggedIn) {
                 onLogout()
+            }
         }.launchIn(viewModelScope)
     }
 

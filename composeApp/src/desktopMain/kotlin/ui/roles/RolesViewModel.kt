@@ -25,7 +25,7 @@ class RolesViewModel(
 
     private val _uiState = MutableStateFlow(
         RolesUiState(
-            loggedInUser = usersRepository.getLoggedUser() ?: UserEntity(
+            loggedInUser = usersRepository.getLoggedInUser() ?: UserEntity(
                 id = -1,
                 login = "admin",
                 firstName = "Администратор",
@@ -89,7 +89,7 @@ class RolesViewModel(
     }
 
     fun onSearchQueryChanged(query: String) {
-        _uiState.update { it.copy(searchQuery = query) }
+        _uiState.update { it.copy(searchText = query) }
     }
 
     fun onRoleFilterChanged(roleId: Int?) {

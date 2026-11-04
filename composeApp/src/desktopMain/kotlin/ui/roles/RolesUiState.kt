@@ -4,9 +4,9 @@ import data.entity.RoleEntity
 import data.entity.UserEntity
 import ui.entity.GeneralScreenState
 
-enum class RolesScreenTab(val displayName: String) {
-    ROLES("Должности"),
-    USERS("Сотрудники и роли")
+enum class RolesScreenTab() {
+    ROLES,
+    USERS
 }
 
 data class RolesUiState(
@@ -17,7 +17,7 @@ data class RolesUiState(
     val users: List<UserEntity> = emptyList(),
     val selectedTab: RolesScreenTab = RolesScreenTab.ROLES,
     val selectedRoleIdFilter: Int? = null,
-    val searchQuery: String = "",
+    val searchText: String = "",
     val userToEditRole: UserEntity? = null,
     val selectedNewRoleId: Int? = null,
     val isUpdatingRole: Boolean = false
@@ -26,15 +26,6 @@ data class RolesUiState(
         if (!loggedInUser.roleEntity.isAdmin) return false
         if (user.id == loggedInUser.id) return false
         return user.roleEntity.adminLevel < loggedInUser.roleEntity.adminLevel
-    }
-
-    fun getEditRoleDisabledReason(user: UserEntity): String? {
-        if (!loggedInUser.roleEntity.isAdmin) return "Требуются права администратора"
-        if (user.id == loggedInUser.id) return "Нельзя изменить роль самому себе"
-        if (user.roleEntity.adminLevel >= loggedInUser.roleEntity.adminLevel) {
-            return "Нельзя изменить роль пользователю с равным или более высоким уровнем доступа (${user.roleEntity.adminLevel} >= ${loggedInUser.roleEntity.adminLevel})"
-        }
-        return null
     }
 
     val assignableRoles: List<RoleEntity>
@@ -46,8 +37,8 @@ data class RolesUiState(
             if (selectedRoleIdFilter != null) {
                 list = list.filter { it.roleEntity.id == selectedRoleIdFilter }
             }
-            if (searchQuery.isNotBlank()) {
-                val query = searchQuery.trim().lowercase()
+            if (searchText.isNotBlank()) {
+                val query = searchText.trim().lowercase()
                 list = list.filter { user ->
                     val fullName = "${user.lastName} ${user.firstName} ${user.middleName ?: ""}".lowercase()
                     fullName.contains(query) || user.login.lowercase().contains(query)

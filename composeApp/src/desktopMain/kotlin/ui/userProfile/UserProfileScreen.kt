@@ -11,7 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,15 +26,15 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import data.entity.UserEntity
-import entity.UserListSortType
 import entity.UserStatus
+import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
 import ui.component.DatePickerModal
 import ui.component.OutlinedGroupBox
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.utils.MvvmScreen
-import ui.utils.getDateMillisAsString
+import utils.getDateMillisAsString
 
 class UserProfileScreen(private val user: UserEntity? = null) : Screen {
     private val viewModel = UserProfileViewModel(user = user)
@@ -54,18 +56,23 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
     @Composable
     fun UserProfileScreenContent(viewModel: UserProfileViewModel, uiState: UserProfileUiState, navigator: Navigator?) {
         var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
+        var isDeleteConfirmDialogOpened by remember { mutableStateOf(false) }
         val hireDateInteractionSource = remember { MutableInteractionSource() }
         val isHireDatePressed by hireDateInteractionSource.collectIsPressedAsState()
-        LaunchedEffect(isHireDatePressed) {
-            if (isHireDatePressed)
-                viewModel.onIsHireDatePickerOpenedChanged(true)
-        }
+        val snackbarState = remember { SnackbarHostState() }
+        val coroutineScope = rememberCoroutineScope()
+
         val isLoading =
             uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
-        val isHigherAdmin =
-            uiState.user != null && uiState.user.id != uiState.loggedInUser.id && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
-        var isReadOnly = !uiState.loggedInUser.roleEntity.isAdmin || isHigherAdmin
-        var isEditMode = uiState.user != null
+        val isUserSelf = uiState.user != null && uiState.user.id == uiState.loggedInUser.id
+        val isHigherAdmin = !isUserSelf && uiState.user != null && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
+        val isReadOnly = !uiState.loggedInUser.roleEntity.isAdmin || isHigherAdmin
+        val isEditMode = uiState.user != null
+        val canEditRole = !isReadOnly && !isUserSelf
+        LaunchedEffect(isHireDatePressed, isReadOnly) {
+            if (isHireDatePressed && !isReadOnly)
+                viewModel.onIsHireDatePickerOpenedChanged(true)
+        }
 
         Column(modifier = Modifier.fillMaxSize()) {
             when {
@@ -138,26 +145,55 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                 modifier = Modifier.weight(1f)
                             )
 
-                            Button(
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                enabled = !isLoading,
-                                onClick = {},
-                                modifier = Modifier.height(56.dp).align(Alignment.Bottom)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (isEditMode) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = "Применить"
-                                        )
-                                        Text("Применить")
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = "Добавить"
-                                        )
-                                        Text("Добавить")
+                            if (!isReadOnly) {
+                                Button(
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                    enabled = !isLoading && uiState.hasUnsavedChanges,
+                                    onClick = {
+                                        snackbarState.currentSnackbarData?.dismiss()
+                                        if (isEditMode) {
+                                            viewModel.updateUser(onSuccess = {
+                                                coroutineScope.launch {
+                                                    snackbarState.showSnackbar(message = "Пользователь был успешно изменён", duration = SnackbarDuration.Short)
+                                                }
+                                            }, onError = { error ->
+                                                coroutineScope.launch {
+                                                    snackbarState.showSnackbar(message = error, duration = SnackbarDuration.Long)
+                                                }
+                                            })
+                                        } else
+                                            viewModel.createUser(onSuccess = {
+                                                coroutineScope.launch {
+                                                    snackbarState.showSnackbar(message = "Пользователь был успешно создан", duration = SnackbarDuration.Short)
+                                                }
+                                            }, onError = { error ->
+                                                coroutineScope.launch {
+                                                    snackbarState.showSnackbar(message = error, duration = SnackbarDuration.Long)
+                                                }
+                                            })
+                                    },
+                                    modifier = Modifier.height(56.dp).align(Alignment.Bottom)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (isEditMode) {
+                                            Icon(
+                                                imageVector = Icons.Default.Edit,
+                                                contentDescription = "Применить"
+                                            )
+                                            Text("Применить")
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = "Добавить"
+                                            )
+                                            Text("Добавить")
+                                        }
+                                    }
+                                }
+                                if (uiState.userId != null) {
+                                    IconButton(enabled = !isLoading, onClick = { isDeleteConfirmDialogOpened = true }) {
+                                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Удалить")
                                     }
                                 }
                             }
@@ -199,7 +235,8 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     value = if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "",
                                     label = { Text("Дата найма") },
                                     trailingIcon = {
-                                        Icon(imageVector = Icons.Default.DateRange, contentDescription = "Календарь")
+                                        if (!isReadOnly)
+                                            Icon(imageVector = Icons.Default.DateRange, contentDescription = "Календарь")
                                     },
                                     readOnly = true,
                                     singleLine = true,
@@ -209,31 +246,32 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 ExposedDropdownMenuBox(
-                                    expanded = uiState.isRolesDropdownExpanded && !isReadOnly,
+                                    expanded = uiState.isRolesDropdownExpanded && canEditRole,
                                     onExpandedChange = viewModel::onIsRolesDropdownExpandedChanged,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     OutlinedTextField(
-                                        value = uiState.selectedRole?.name ?: "...",
+                                        value = uiState.selectedRole?.name ?: "",
                                         onValueChange = {},
-                                        readOnly = isReadOnly,
+                                        readOnly = true,
                                         trailingIcon = {
-                                            if (!isReadOnly) ExposedDropdownMenuDefaults.TrailingIcon(
+                                            if (canEditRole) ExposedDropdownMenuDefaults.TrailingIcon(
                                                 expanded = uiState.isRolesDropdownExpanded
-                                            )
+                                            ) else if (!isReadOnly)
+                                                Icon(imageVector = Icons.Default.Lock, contentDescription = null)
                                         },
                                         label = { Text(text = "Должность") },
                                         enabled = !isLoading,
                                         modifier = Modifier.menuAnchor().fillMaxWidth()
                                     )
                                     ExposedDropdownMenu(
-                                        expanded = uiState.isRolesDropdownExpanded && !isReadOnly,
+                                        expanded = uiState.isRolesDropdownExpanded && canEditRole,
                                         onDismissRequest = { viewModel.onIsRolesDropdownExpandedChanged(false) }
                                     ) {
                                         uiState.availableRoles?.forEach {
                                             DropdownMenuItem(
                                                 text = { Text(text = it.name) },
-                                                enabled = !isLoading,
+                                                enabled = !isLoading && !isReadOnly && it.adminLevel < uiState.loggedInUser.roleEntity.adminLevel,
                                                 onClick = {
                                                     viewModel.onRoleChanged(it)
                                                     viewModel.onIsRolesDropdownExpandedChanged(false)
@@ -276,6 +314,13 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                             }
                         }
                     }
+                    SnackbarHost(
+                        hostState = snackbarState,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp),
+                        snackbar = { data ->
+                            Snackbar(snackbarData = data)
+                        }
+                    )
                 }
             }
         }
@@ -297,6 +342,31 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                 titleText = "Вернуться",
                 text = "У вас есть несохранённые изменения! Вы уверены, что хотите выйти?",
                 confirmButtonText = "Выйти"
+            )
+        }
+        if (isDeleteConfirmDialogOpened) {
+            SimplerAlertDialog(
+                onConfirm = {
+                    viewModel.deleteUser(
+                        uiState.userId ?: -1,
+                        onSuccess = {
+                            coroutineScope.launch {
+                                snackbarState.showSnackbar(message = "Пользователь был успешно удалён")
+                            }
+                            navigator?.pop()
+                        },
+                        onError = { errorText ->
+                            coroutineScope.launch {
+                                snackbarState.showSnackbar(message = errorText)
+                            }
+                        })
+                    isDeleteConfirmDialogOpened = false
+                },
+                onDismiss = { isDeleteConfirmDialogOpened = false },
+                icon = Icons.Default.Delete,
+                titleText = "Удаление пользователя",
+                text = "Вы уверены, что хотите удалить пользователя из системы? Это действие необратимо!",
+                confirmButtonText = "Удалить"
             )
         }
     }

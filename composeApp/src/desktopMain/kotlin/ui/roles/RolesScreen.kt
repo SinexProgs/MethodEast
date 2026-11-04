@@ -29,16 +29,10 @@ import data.entity.RoleEntity
 import data.entity.UserEntity
 import entity.UserStatus
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.ui.tooling.preview.Preview
-import ui.app.DarkColors
 import ui.component.BigErrorMessage
 import ui.entity.GeneralScreenState
 import ui.utils.MvvmScreen
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-
-private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZoneId.systemDefault())
+import utils.getDateMillisAsString
 
 class RolesScreen : Screen {
     private val viewModel = RolesViewModel()
@@ -421,12 +415,12 @@ private fun UsersTabContent(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 OutlinedTextField(
-                    value = uiState.searchQuery,
+                    value = uiState.searchText,
                     onValueChange = onSearchQueryChanged,
                     placeholder = { Text("Введите ФИО или логин...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
-                        if (uiState.searchQuery.isNotEmpty()) {
+                        if (uiState.searchText.isNotEmpty()) {
                             IconButton(onClick = { onSearchQueryChanged("") }) {
                                 Icon(Icons.Default.Clear, contentDescription = "Очистить")
                             }
@@ -525,7 +519,7 @@ private fun UserRoleRowCard(
         user.roleEntity.name + if (user.roleEntity.isAdmin) " (Уровень: ${user.roleEntity.adminLevel})" else ""
     }
     val hireDateText = remember(user.hireDateMillis) {
-        "Работает с ${dateFormatter.format(Instant.ofEpochMilli(user.hireDateMillis))}"
+        "Работает с ${getDateMillisAsString(user.hireDateMillis)}"
     }
     val disabledButtonText = remember(user.id, loggedInUser.id) {
         if (user.id == loggedInUser.id) "Ваш аккаунт" else "Недоступно"
@@ -816,7 +810,8 @@ private fun ChangeRoleDialog(
     )
 }
 
-private val previewAdminUser = UserEntity(
+// TODO: DELETE
+/*private val previewAdminUser = UserEntity(
     id = 1,
     login = "alex_admin",
     firstName = "Александр",
@@ -985,4 +980,4 @@ fun RolesScreenChangeRoleDialogPreview() {
             )
         }
     }
-}
+}*/

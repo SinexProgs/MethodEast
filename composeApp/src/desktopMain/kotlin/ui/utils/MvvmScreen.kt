@@ -7,23 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Common interface for ViewModels that expose a StateFlow of UiState
- * and support lifecycle cleanup via onCleared().
- */
 interface BaseViewModel<UiState> {
     val uiState: StateFlow<UiState>
     fun onCleared() {}
 }
 
-/**
- * Generic Composable wrapper that accepts an existing ViewModel (VM) instance
- * and its UiState, automatically collects the state, and passes both VM and UiState
- * into the content lambda.
- *
- * @param viewModel Existing ViewModel instance.
- * @param content Composable slot receiving the typed ViewModel and current UiState.
- */
 @Composable
 fun <VM : BaseViewModel<UiState>, UiState> MvvmScreen(
     viewModel: VM,
@@ -40,14 +28,6 @@ fun <VM : BaseViewModel<UiState>, UiState> MvvmScreen(
     content(viewModel, uiState)
 }
 
-/**
- * Generic Composable wrapper that manages the lifecycle of a ViewModel (VM)
- * and its UiState, automatically collects the state, and passes both VM and UiState
- * into the content lambda.
- *
- * @param factory Lambda producing the ViewModel instance.
- * @param content Composable slot receiving the typed ViewModel and current UiState.
- */
 @Composable
 fun <VM : BaseViewModel<UiState>, UiState> MvvmScreen(
     factory: () -> VM,

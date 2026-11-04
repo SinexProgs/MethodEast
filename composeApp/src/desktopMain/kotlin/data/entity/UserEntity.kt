@@ -1,6 +1,7 @@
 package data.entity
 
 import entity.UserStatus
+import utils.localDateToMillis
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -39,7 +40,7 @@ data class UserEntity(
                 firstName = firstName,
                 lastName = lastName,
                 middleName = middleName,
-                hireDateMillis = hireDate.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli() ?: 0,
+                hireDateMillis = localDateToMillis(hireDate),
                 status = status,
                 roleEntity = RoleEntity(
                     id = roleId,
