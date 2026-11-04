@@ -27,9 +27,25 @@ FROM projects
 LEFT JOIN users ON projects.manager_id = users.id
 ORDER BY projects.id DESC;
 
+selectProjectById:
+SELECT 
+    projects.id,
+    projects.name,
+    projects.description,
+    projects.manager_id,
+    projects.status,
+    projects.created_date,
+    projects.finished_date,
+    projects.is_archived,
+    users.first_name AS manager_first_name,
+    users.last_name AS manager_last_name
+FROM projects
+LEFT JOIN users ON projects.manager_id = users.id
+WHERE projects.id = :id;
+
 insertProject:
-INSERT INTO projects (name, description, manager_id, status)
-VALUES (:name, :description, :managerId, :status)
+INSERT INTO projects (name, description, manager_id, status, created_date, finished_date, is_archived)
+VALUES (:name, :description, :managerId, :status, COALESCE(:createdDate, CURRENT_DATE), :finishedDate, COALESCE(:isArchived, FALSE))
 RETURNING id;
 
 updateProject:
@@ -38,7 +54,15 @@ SET
     name = :name,
     description = :description,
     manager_id = :managerId,
-    status = :status
+    status = :status,
+    created_date = :createdDate,
+    finished_date = :finishedDate,
+    is_archived = :isArchived
+WHERE id = :id;
+
+archiveProject:
+UPDATE projects
+SET is_archived = :isArchived
 WHERE id = :id;
 
 deleteProject:
