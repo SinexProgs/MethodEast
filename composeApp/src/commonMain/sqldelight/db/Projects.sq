@@ -1,7 +1,7 @@
 import entity.ProjectStatus;
 
 CREATE TABLE IF NOT EXISTS projects (
-    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     description TEXT,
     manager_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
@@ -10,3 +10,37 @@ CREATE TABLE IF NOT EXISTS projects (
     finished_date DATE,
     is_archived BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+selectAllProjectsWithDates:
+SELECT 
+    projects.id,
+    projects.name,
+    projects.description,
+    projects.manager_id,
+    projects.status,
+    projects.created_date,
+    projects.finished_date,
+    projects.is_archived,
+    users.first_name AS manager_first_name,
+    users.last_name AS manager_last_name
+FROM projects
+LEFT JOIN users ON projects.manager_id = users.id
+ORDER BY projects.id DESC;
+
+insertProject:
+INSERT INTO projects (name, description, manager_id, status)
+VALUES (:name, :description, :managerId, :status)
+RETURNING id;
+
+updateProject:
+UPDATE projects
+SET 
+    name = :name,
+    description = :description,
+    manager_id = :managerId,
+    status = :status
+WHERE id = :id;
+
+deleteProject:
+DELETE FROM projects
+WHERE id = :id;
