@@ -66,6 +66,13 @@ data class ReportUiState(
 
     val earliestProjectDate: LocalDate
         get() = allProjects.minOfOrNull { it.createdDate } ?: LocalDate.now()
+
+    val endDate: LocalDate?
+        get() = when (period) {
+            ReportPeriod.MONTH -> startDate.withDayOfMonth(startDate.lengthOfMonth())
+            ReportPeriod.YEAR -> startDate.withDayOfYear(startDate.lengthOfYear())
+            ReportPeriod.ALL_TIME -> null
+        }
 }
 
 class ReportViewModel(
@@ -171,10 +178,13 @@ class ReportViewModel(
             val projects = freshProjectsRes.getOrDefault(_uiState.value.allProjects)
 
             val currentStartDate = _uiState.value.startDate
+            val currentEndDate = _uiState.value.endDate
             val currentFilter = _uiState.value.filterType
 
             val filtered = projects.filter { proj ->
-                proj.createdDate >= currentStartDate && when (currentFilter) {
+                proj.createdDate >= currentStartDate &&
+                (currentEndDate == null || proj.createdDate <= currentEndDate) &&
+                when (currentFilter) {
                     ProjectListFilterType.ALL_EXCEPT_ARCHIVED -> !proj.isArchived
                     ProjectListFilterType.DRAFT -> proj.status == ProjectStatus.DRAFT && !proj.isArchived
                     ProjectListFilterType.SCHEDULED -> proj.status == ProjectStatus.SCHEDULED && !proj.isArchived

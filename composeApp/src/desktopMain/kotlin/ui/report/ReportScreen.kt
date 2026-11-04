@@ -221,7 +221,8 @@ fun ReportScreenContent(
                         OutlinedButton(
                             onClick = {
                                 coroutineScope.launch(Dispatchers.IO) {
-                                    val defaultFileName = "Отчёт_проекты_${uiState.startDate}_${LocalDate.now()}.xlsx"
+                                    val suggestedEnd = uiState.endDate ?: LocalDate.now()
+                                    val defaultFileName = "Отчёт_проекты_${uiState.startDate}_${suggestedEnd}.xlsx"
                                     val saveDialog = FileDialog(null as Frame?, "Сохранить отчёт", FileDialog.SAVE)
                                     saveDialog.file = defaultFileName
                                     saveDialog.isVisible = true

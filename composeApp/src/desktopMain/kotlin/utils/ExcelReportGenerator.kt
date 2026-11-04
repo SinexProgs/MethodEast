@@ -3,6 +3,7 @@ package utils
 import entity.ProjectStatus
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -15,6 +16,7 @@ data class ProjectReportRow(
 )
 
 object ExcelReportGenerator {
+    private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
     fun generateProjectReport(rows: List<ProjectReportRow>): ByteArray {
         val out = ByteArrayOutputStream()
@@ -78,8 +80,8 @@ object ExcelReportGenerator {
 
         rows.forEachIndexed { index, row ->
             val rowNum = index + 2
-            val createdDateStr = getDateMillisAsString(localDateToMillis(row.createdDate))
-            val finishedDateStr = row.finishedDate?.let { getDateMillisAsString(localDateToMillis(it)) } ?: "-"
+            val createdDateStr = row.createdDate.format(dateFormatter)
+            val finishedDateStr = row.finishedDate?.format(dateFormatter) ?: "-"
             val safeName = escapeXml(row.name)
             val safeStatus = escapeXml(row.status.displayName)
 
