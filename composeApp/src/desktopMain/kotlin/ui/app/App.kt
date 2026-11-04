@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -29,19 +28,13 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.transitions.SlideTransition
 import methodeast.composeapp.generated.resources.Res
-import methodeast.composeapp.generated.resources.methodeast
 import methodeast.composeapp.generated.resources.methodeast_icon
-import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.vectorResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
-import ui.APICallScreen
 import ui.ConnectionScreen
-import ui.HomeScreen
 import ui.component.HideableText
 import ui.component.SimplerAlertDialog
 import ui.login.LoginScreen
-import ui.postgres.PostgresDBScreen
 import ui.projectList.ProjectListScreen
 import ui.report.ReportScreen
 import ui.roles.RolesScreen
@@ -124,28 +117,6 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                         }
                         VerticalDivider()
                     }
-
-                    // TODO: DELETE
-                    /*Button(onClick = {
-                        navigator.push(APICallScreen())
-                    }, enabled = navigator.lastItem !is APICallScreen) {
-                        Text(text = "API Call Screen")
-                    }
-                    Button(onClick = {
-                        navigator.push(PostgresDBScreen())
-                    }, enabled = navigator.lastItem !is PostgresDBScreen) {
-                        Text(text = "Postgress")
-                    }
-                    Button(onClick = {
-                        navigator.push(HomeScreen())
-                    }, enabled = navigator.lastItem !is HomeScreen) {
-                        Text(text = "Home")
-                    }
-                    Button(onClick = {
-                        navigator.push(LoginScreen())
-                    }, enabled = navigator.lastItem !is LoginScreen) {
-                        Text(text = "Login")
-                    }*/
 
                     Row(
                         horizontalArrangement = Arrangement.End,

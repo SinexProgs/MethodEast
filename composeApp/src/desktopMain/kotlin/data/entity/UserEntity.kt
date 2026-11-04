@@ -3,7 +3,6 @@ package data.entity
 import entity.UserStatus
 import utils.localDateToMillis
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 data class UserEntity(
     val id: Int,

@@ -1,6 +1,5 @@
 package ui.connection
 
-import ui.utils.BaseViewModel
 import data.db.PostgresConfig
 import data.db.PostgresService
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import service.ServiceLocator
+import ui.utils.BaseViewModel
 
 data class ConnectionUiState(
     val isConnected: Boolean = false,

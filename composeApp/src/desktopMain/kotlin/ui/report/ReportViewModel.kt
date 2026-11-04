@@ -8,15 +8,11 @@ import domain.ProjectsRepository
 import domain.UsersRepository
 import entity.ProjectListFilterType
 import entity.ProjectStatus
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import service.ServiceLocator
 import ui.entity.GeneralScreenState
 import ui.utils.BaseViewModel
@@ -25,9 +21,11 @@ import utils.ProjectReportRow
 import utils.millisToLocalDate
 import java.io.File
 import java.time.LocalDate
+import java.time.temporal.IsoFields
 
 enum class ReportPeriod(val displayName: String) {
     MONTH("Месяц"),
+    QUARTER("Квартал"),
     YEAR("Год"),
     ALL_TIME("Всё время")
 }
@@ -70,6 +68,7 @@ data class ReportUiState(
     val endDate: LocalDate?
         get() = when (period) {
             ReportPeriod.MONTH -> startDate.withDayOfMonth(startDate.lengthOfMonth())
+            ReportPeriod.QUARTER -> startDate.with(IsoFields.DAY_OF_QUARTER, startDate.range(IsoFields.DAY_OF_QUARTER).maximum)
             ReportPeriod.YEAR -> startDate.withDayOfYear(startDate.lengthOfYear())
             ReportPeriod.ALL_TIME -> null
         }
@@ -103,6 +102,7 @@ class ReportViewModel(
                 val earliest = projects.minOfOrNull { it.createdDate } ?: LocalDate.now()
                 val calculatedStartDate = when (currentPeriod) {
                     ReportPeriod.MONTH -> LocalDate.now().withDayOfMonth(1)
+                    ReportPeriod.QUARTER -> LocalDate.now().with(IsoFields.DAY_OF_QUARTER, 1)
                     ReportPeriod.YEAR -> LocalDate.now().withDayOfYear(1)
                     ReportPeriod.ALL_TIME -> earliest
                 }
@@ -122,6 +122,7 @@ class ReportViewModel(
         val earliest = _uiState.value.earliestProjectDate
         val newStartDate = when (newPeriod) {
             ReportPeriod.MONTH -> LocalDate.now().withDayOfMonth(1)
+            ReportPeriod.QUARTER -> LocalDate.now().with(IsoFields.DAY_OF_QUARTER, 1)
             ReportPeriod.YEAR -> LocalDate.now().withDayOfYear(1)
             ReportPeriod.ALL_TIME -> earliest
         }

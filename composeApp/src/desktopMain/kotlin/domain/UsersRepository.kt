@@ -2,9 +2,9 @@ package domain
 
 import data.entity.UserEntity
 import data.repository.AppLoginState
-import kotlinx.coroutines.flow.StateFlow
 import entity.UserListSortType
 import entity.UserStatus
+import kotlinx.coroutines.flow.StateFlow
 
 interface UsersRepository {
     val appLoginState: StateFlow<AppLoginState>

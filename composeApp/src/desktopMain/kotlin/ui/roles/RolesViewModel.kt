@@ -4,15 +4,11 @@ import data.entity.RoleEntity
 import data.entity.UserEntity
 import domain.RolesRepository
 import domain.UsersRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import service.ServiceLocator
 import ui.entity.GeneralScreenState
 import ui.utils.BaseViewModel

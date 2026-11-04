@@ -3,10 +3,9 @@ package data.repository
 import data.db.PostgresService
 import data.entity.UserEntity
 import db.AppDatabase
-import entity.UserListSortType
 import domain.UsersRepository
+import entity.UserListSortType
 import entity.UserStatus
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.update
 import service.ServiceLocator
 import utils.millisToLocalDate
 import java.time.LocalDate
-import kotlin.time.Duration.Companion.seconds
 
 data class AppLoginState(
     val isLoggedIn: Boolean = false,

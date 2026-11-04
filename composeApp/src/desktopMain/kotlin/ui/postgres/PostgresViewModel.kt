@@ -1,20 +1,16 @@
 package ui.postgres
 
-import ui.utils.BaseViewModel
 import data.db.ConnectionStatus
 import data.db.DbItem
 import data.db.PostgresConfig
 import data.db.PostgresService
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import service.ServiceLocator
+import ui.utils.BaseViewModel
 
 data class PostgresUiState(
     val host: String = "localhost",
