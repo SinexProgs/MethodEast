@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -224,6 +225,21 @@ fun ProjectStageScreenContent(
     var selectedFileForUpload by remember { mutableStateOf<File?>(null) }
     var attachmentCustomName by remember { mutableStateOf("") }
     var isAttachmentNameDialogOpen by remember { mutableStateOf(false) }
+
+    val onDownloadClick: (StageAttachmentEntity) -> Unit = remember(onDownloadAttachment, coroutineScope) {
+        { attachment ->
+            coroutineScope.launch(Dispatchers.IO) {
+                val saveDialog = FileDialog(null as Frame?, "Сохранить документ", FileDialog.SAVE)
+                saveDialog.file = attachment.fileName
+                saveDialog.isVisible = true
+                val dir = saveDialog.directory
+                val file = saveDialog.file
+                if (dir != null && file != null) {
+                    onDownloadAttachment(attachment, File(dir, file))
+                }
+            }
+        }
+    }
 
     val plannedStartDateStr = remember(uiState.plannedStartDate) {
         getDateMillisAsString(localDateToMillis(uiState.plannedStartDate))
@@ -461,18 +477,7 @@ fun ProjectStageScreenContent(
                                             Card(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clickable {
-                                                        coroutineScope.launch(Dispatchers.IO) {
-                                                            val saveDialog = FileDialog(null as Frame?, "Сохранить документ", FileDialog.SAVE)
-                                                            saveDialog.file = attachment.fileName
-                                                            saveDialog.isVisible = true
-                                                            val dir = saveDialog.directory
-                                                            val file = saveDialog.file
-                                                            if (dir != null && file != null) {
-                                                                onDownloadAttachment(attachment, File(dir, file))
-                                                            }
-                                                        }
-                                                    },
+                                                    .clickable { onDownloadClick(attachment) },
                                                 shape = RoundedCornerShape(8.dp),
                                                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -492,7 +497,7 @@ fun ProjectStageScreenContent(
                                                         )
                                                         Spacer(modifier = Modifier.height(2.dp))
                                                         Text(
-                                                            text = "Прикрепил(-а): ${attachment.userFullName}",
+                                                            text = "Прикрепил(-а): ${attachment.userFullName} (${attachment.createdDateFormatted})",
                                                             style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
@@ -506,8 +511,16 @@ fun ProjectStageScreenContent(
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
 
+                                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                                    IconButton(onClick = { onDownloadClick(attachment) }) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Download,
+                                                            contentDescription = "Скачать документ"
+                                                        )
+                                                    }
+
                                                     if (uiState.canDeleteAttachment(attachment)) {
-                                                        Spacer(modifier = Modifier.width(8.dp))
                                                         IconButton(onClick = { onOpenDeleteAttachmentDialog(attachment) }) {
                                                             Icon(
                                                                 imageVector = Icons.Default.Delete,
