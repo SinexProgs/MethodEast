@@ -4,6 +4,7 @@ package ui.projectList
 
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.navigator.LocalNavigator
 import data.entity.ProjectEntity
 import data.entity.RoleEntity
 import data.entity.UserEntity
@@ -41,6 +43,7 @@ import ui.app.DarkColors
 import ui.component.BigErrorMessage
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
+import ui.project.ProjectScreen
 import ui.utils.MvvmScreen
 import utils.getDateMillisAsString
 import utils.localDateToMillis
@@ -50,12 +53,16 @@ class ProjectListScreen : Screen {
 
     @Composable
     override fun Content() {
+        val navigator = LocalNavigator.current
         val coroutineScope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
 
         MvvmScreen(
             factory = { ProjectListViewModel() }
         ) { viewModel, uiState ->
+            LaunchedEffect(Unit) {
+                viewModel.loadData()
+            }
             ProjectListScreenContent(
                 uiState = uiState,
                 snackbarHostState = snackbarHostState,
@@ -65,8 +72,8 @@ class ProjectListScreen : Screen {
                 onSortTypeChanged = viewModel::onSortTypeChanged,
                 onFilterMenuExpandedChanged = viewModel::onFilterMenuExpandedChanged,
                 onSortMenuExpandedChanged = viewModel::onSortMenuExpandedChanged,
-                onAddProjectClick = viewModel::openCreateProjectDialog,
-                onEditProjectClick = viewModel::openEditProjectDialog,
+                onAddProjectClick = { navigator?.push(ProjectScreen()) },
+                onEditProjectClick = { project -> navigator?.push(ProjectScreen(project)) },
                 onDeleteProjectClick = viewModel::openDeleteConfirmDialog,
                 onConfirmCreateProject = { name, description, managerId, status ->
                     viewModel.createProject(
@@ -410,7 +417,9 @@ private fun ProjectCard(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEditClick),
         shape = RoundedCornerShape(8.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(
