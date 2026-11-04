@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.annotation.ExperimentalVoyagerApi
-import cafe.adriel.voyager.core.lifecycle.LifecycleEffect
-import cafe.adriel.voyager.core.lifecycle.LifecycleEffectOnce
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
@@ -32,7 +30,7 @@ import entity.UserStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
-import ui.component.PageNavigationBar
+import ui.component.SimplePageNavigatorBar
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.userProfile.UserProfileScreen
@@ -111,8 +109,7 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                                 onSearchEnd = suspend { listState.scrollToItem(0) })
                         }),
                         enabled = !isLoading,
-                        label = { Text("Поиск") },
-                        isError = true
+                        label = { Text("Поиск") }
                     )
                     ExposedDropdownMenuBox(
                         expanded = uiState.isSortMenuExpanded,
@@ -234,30 +231,15 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                 )
             }
             if (displayPageNav) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                    PageNavigationBar(
-                        currentPage = uiState.currentPage,
-                        pageCount = uiState.pageCount,
-                        maxPagesFromCurrent = 4,
-                        ellipsis = {
-                            Text(text = "...")
-                        },
-                        button = { page, selectedPage ->
-                            FilledIconToggleButton(
-                                checked = page == selectedPage,
-                                enabled = !isLoading,
-                                onCheckedChange = {
-                                    if (it)
-                                        viewModel.switchToPage(
-                                            page = page,
-                                            onSwitch = suspend { listState.scrollToItem(0) })
-                                }
-                            ) {
-                                Text(text = (page + 1).toString())
-                            }
-                        }
-                    )
-                }
+                SimplePageNavigatorBar(
+                    enabled = !isLoading,
+                    currentPage = uiState.currentPage,
+                    pageCount = uiState.pageCount,
+                    onPageChange = {
+                        viewModel.switchToPage(
+                            page = it,
+                            onSwitch = suspend { listState.scrollToItem(0) })
+                    })
             }
         }
     }

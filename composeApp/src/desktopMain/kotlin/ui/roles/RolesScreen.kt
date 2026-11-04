@@ -512,7 +512,7 @@ private fun RoleDetailsEditor(
                     enabled = !isReadOnly && !isLoading && uiState.canMakeAdmin
                 )
                 Text(
-                    text = "Админ",
+                    text = "Администратор",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (!isReadOnly && uiState.canMakeAdmin) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline

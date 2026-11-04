@@ -38,6 +38,7 @@ data class UserProfileUiState(
     val selectedRole: RoleEntity? = null,
     val isHireDatePickerOpened: Boolean = false,
     val isRolesDropdownExpanded: Boolean = false,
+    val isPasswordShowed: Boolean = false,
 ) {
     companion object {
         fun fromUser(user: UserEntity, loggedInUser: UserEntity): UserProfileUiState {
@@ -101,6 +102,7 @@ class UserProfileViewModel(
 
     fun onIsHireDatePickerOpenedChanged(value: Boolean) = _uiState.update { it.copy(isHireDatePickerOpened = value) }
     fun onIsRolesDropdownExpandedChanged(value: Boolean) = _uiState.update { it.copy(isRolesDropdownExpanded = value) }
+    fun onIsPasswordShowedChanged(value: Boolean) = _uiState.update { it.copy(isPasswordShowed = value) }
 
     fun getInputInvalidityReason(): String? {
         val state = _uiState.value

@@ -85,11 +85,6 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                             contentDescription = "MethodEast",
                             modifier = Modifier.size(64.dp)
                         )
-                        /*Text( //TODO logo
-                            text = "MethodEast",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.align(Alignment.CenterStart)
-                        )*/
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         VerticalDivider()
@@ -129,7 +124,8 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                         VerticalDivider()
                     }
 
-                    Button(onClick = {
+                    // TODO: DELETE
+                    /*Button(onClick = {
                         navigator.push(APICallScreen())
                     }, enabled = navigator.lastItem !is APICallScreen) {
                         Text(text = "API Call Screen")
@@ -148,7 +144,7 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                         navigator.push(LoginScreen())
                     }, enabled = navigator.lastItem !is LoginScreen) {
                         Text(text = "Login")
-                    }
+                    }*/
 
                     Row(
                         horizontalArrangement = Arrangement.End,

@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -65,7 +68,8 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
         val isLoading =
             uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
         val isUserSelf = uiState.user != null && uiState.user.id == uiState.loggedInUser.id
-        val isHigherAdmin = !isUserSelf && uiState.user != null && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
+        val isHigherAdmin =
+            !isUserSelf && uiState.user != null && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
         val isReadOnly = !uiState.loggedInUser.roleEntity.isAdmin || isHigherAdmin
         val isEditMode = uiState.user != null
         val canEditRole = !isReadOnly && !isUserSelf
@@ -155,21 +159,33 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                         if (isEditMode) {
                                             viewModel.updateUser(onSuccess = {
                                                 coroutineScope.launch {
-                                                    snackbarState.showSnackbar(message = "Пользователь был успешно изменён", duration = SnackbarDuration.Short)
+                                                    snackbarState.showSnackbar(
+                                                        message = "Пользователь был успешно изменён",
+                                                        duration = SnackbarDuration.Short
+                                                    )
                                                 }
                                             }, onError = { error ->
                                                 coroutineScope.launch {
-                                                    snackbarState.showSnackbar(message = error, duration = SnackbarDuration.Long)
+                                                    snackbarState.showSnackbar(
+                                                        message = error,
+                                                        duration = SnackbarDuration.Long
+                                                    )
                                                 }
                                             })
                                         } else
                                             viewModel.createUser(onSuccess = {
                                                 coroutineScope.launch {
-                                                    snackbarState.showSnackbar(message = "Пользователь был успешно создан", duration = SnackbarDuration.Short)
+                                                    snackbarState.showSnackbar(
+                                                        message = "Пользователь был успешно создан",
+                                                        duration = SnackbarDuration.Short
+                                                    )
                                                 }
                                             }, onError = { error ->
                                                 coroutineScope.launch {
-                                                    snackbarState.showSnackbar(message = error, duration = SnackbarDuration.Long)
+                                                    snackbarState.showSnackbar(
+                                                        message = error,
+                                                        duration = SnackbarDuration.Long
+                                                    )
                                                 }
                                             })
                                     },
@@ -193,7 +209,11 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                 }
                                 if (uiState.userId != null) {
                                     IconButton(enabled = !isLoading, onClick = { isDeleteConfirmDialogOpened = true }) {
-                                        Icon(imageVector = Icons.Default.Delete, contentDescription = "Удалить")
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Удалить",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
                                     }
                                 }
                             }
@@ -222,7 +242,18 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     OutlinedTextField(
                                         value = uiState.passwordText,
                                         label = { Text("Пароль") },
-                                        visualTransformation = PasswordVisualTransformation(),
+                                        visualTransformation = if (!uiState.isPasswordShowed) PasswordVisualTransformation() else VisualTransformation.None,
+                                        trailingIcon = { if (!isReadOnly) {
+                                            IconToggleButton(
+                                                checked = uiState.isPasswordShowed,
+                                                onCheckedChange = viewModel::onIsPasswordShowedChanged
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (uiState.isPasswordShowed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                    contentDescription = "Показать/скрыть пароль"
+                                                )
+                                            }
+                                        } },
                                         readOnly = isReadOnly,
                                         singleLine = true,
                                         enabled = !isLoading,
@@ -236,7 +267,10 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     label = { Text("Дата найма") },
                                     trailingIcon = {
                                         if (!isReadOnly)
-                                            Icon(imageVector = Icons.Default.DateRange, contentDescription = "Календарь")
+                                            Icon(
+                                                imageVector = Icons.Default.DateRange,
+                                                contentDescription = "Календарь"
+                                            )
                                     },
                                     readOnly = true,
                                     singleLine = true,
