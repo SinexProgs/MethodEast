@@ -1,22 +1,14 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package ui.projectStage
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,7 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import ui.app.DarkColors
-import ui.app.LightColors
 import ui.component.BigErrorMessage
 import ui.component.DatePickerModal
 import ui.component.SimplerAlertDialog
@@ -351,18 +342,18 @@ fun ProjectStageScreenContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
                                 .padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
                             Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
+                                modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 OutlinedTextField(
                                     value = uiState.taskDescription,
-                                    onValueChange = onTaskDescriptionChanged,
+                                    onTaskDescriptionChanged,
                                     label = { Text("Описание задач") },
                                     readOnly = uiState.isReadOnly,
                                     modifier = Modifier
@@ -439,7 +430,9 @@ fun ProjectStageScreenContent(
                                                     }
                                                 }
                                             },
-                                            shape = RoundedCornerShape(4.dp)
+                                            shape = RoundedCornerShape(4.dp),
+                                            modifier = Modifier.size(40.dp),
+                                            contentPadding = PaddingValues(0.dp)
                                         ) {
                                             Icon(Icons.Default.Add, contentDescription = null)
                                         }
@@ -451,7 +444,7 @@ fun ProjectStageScreenContent(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .weight(1f)
+                                            .padding(vertical = 32.dp)
                                     ) {
                                         Text(
                                             text = if (!uiState.isEditMode) {
@@ -464,69 +457,66 @@ fun ProjectStageScreenContent(
                                         )
                                     }
                                 } else {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        items(
-                                            items = uiState.attachments,
-                                            key = { it.id }
-                                        ) { attachment ->
-                                            Card(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable { onDownloadClick(attachment) },
-                                                shape = RoundedCornerShape(8.dp),
-                                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                            ) {
-                                                Row(
+                                        uiState.attachments.forEach { attachment ->
+                                            key(attachment.id) {
+                                                Card(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
+                                                        .clickable { onDownloadClick(attachment) },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                                                 ) {
-                                                    Column(modifier = Modifier.weight(1f)) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(
+                                                                text = attachment.fileName,
+                                                                style = MaterialTheme.typography.titleMedium,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = MaterialTheme.colorScheme.onSurface
+                                                            )
+                                                            Spacer(modifier = Modifier.height(2.dp))
+                                                            Text(
+                                                                text = "Прикрепил(-а): ${attachment.userFullName} (${attachment.createdDateFormatted})",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+
+                                                        Spacer(modifier = Modifier.width(16.dp))
+
                                                         Text(
-                                                            text = attachment.fileName,
-                                                            style = MaterialTheme.typography.titleMedium,
-                                                            fontWeight = FontWeight.Bold,
+                                                            text = attachment.fileSizeFormatted,
+                                                            style = MaterialTheme.typography.bodyMedium,
                                                             color = MaterialTheme.colorScheme.onSurface
                                                         )
-                                                        Spacer(modifier = Modifier.height(2.dp))
-                                                        Text(
-                                                            text = "Прикрепил(-а): ${attachment.userFullName} (${attachment.createdDateFormatted})",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                        )
-                                                    }
 
-                                                    Spacer(modifier = Modifier.width(16.dp))
+                                                        Spacer(modifier = Modifier.width(8.dp))
 
-                                                    Text(
-                                                        text = attachment.fileSizeFormatted,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
-
-                                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                                    IconButton(onClick = { onDownloadClick(attachment) }) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Download,
-                                                            contentDescription = "Скачать документ"
-                                                        )
-                                                    }
-
-                                                    if (uiState.canDeleteAttachment(attachment)) {
-                                                        IconButton(onClick = { onOpenDeleteAttachmentDialog(attachment) }) {
+                                                        IconButton(onClick = { onDownloadClick(attachment) }) {
                                                             Icon(
-                                                                imageVector = Icons.Default.Delete,
-                                                                contentDescription = "Удалить документ",
-                                                                tint = MaterialTheme.colorScheme.error
+                                                                imageVector = Icons.Default.Download,
+                                                                contentDescription = "Скачать документ"
                                                             )
+                                                        }
+
+                                                        if (uiState.canDeleteAttachment(attachment)) {
+                                                            IconButton(onClick = { onOpenDeleteAttachmentDialog(attachment) }) {
+                                                                Icon(
+                                                                    imageVector = Icons.Default.Delete,
+                                                                    contentDescription = "Удалить документ",
+                                                                    tint = MaterialTheme.colorScheme.error
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -537,9 +527,7 @@ fun ProjectStageScreenContent(
                             }
 
                             Column(
-                                modifier = Modifier
-                                    .width(300.dp)
-                                    .fillMaxHeight(),
+                                modifier = Modifier.width(300.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 Card(
@@ -631,16 +619,14 @@ fun ProjectStageScreenContent(
                                 }
 
                                 Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
+                                    modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(8.dp),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                                 ) {
                                     Column(
                                         modifier = Modifier
-                                            .fillMaxSize()
+                                            .fillMaxWidth()
                                             .padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
@@ -670,7 +656,8 @@ fun ProjectStageScreenContent(
                                                         )
                                                     },
                                                     shape = RoundedCornerShape(4.dp),
-                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                                    modifier = Modifier.size(40.dp),
+                                                    contentPadding = PaddingValues(0.dp)
                                                 ) {
                                                     Icon(Icons.Default.Add, contentDescription = null)
                                                 }
@@ -682,7 +669,7 @@ fun ProjectStageScreenContent(
                                                 contentAlignment = Alignment.Center,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .weight(1f)
+                                                    .padding(vertical = 32.dp)
                                             ) {
                                                 Text(
                                                     text = if (!uiState.isEditMode) {
@@ -695,55 +682,52 @@ fun ProjectStageScreenContent(
                                                 )
                                             }
                                         } else {
-                                            LazyColumn(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .weight(1f),
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
                                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                items(
-                                                    items = uiState.members,
-                                                    key = { it.id }
-                                                ) { member ->
-                                                    Card(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        shape = RoundedCornerShape(6.dp),
-                                                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                                                            verticalAlignment = Alignment.CenterVertically
+                                                uiState.members.forEach { member ->
+                                                    key(member.id) {
+                                                        Card(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            shape = RoundedCornerShape(6.dp),
+                                                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                                                         ) {
-                                                            Column(modifier = Modifier.weight(1f)) {
-                                                                val fullName = buildString {
-                                                                    append(member.lastName)
-                                                                    append(" ")
-                                                                    append(member.firstName)
-                                                                    member.middleName?.let { append(" ").append(it) }
-                                                                }
-                                                                Text(
-                                                                    text = fullName,
-                                                                    style = MaterialTheme.typography.bodyMedium,
-                                                                    fontWeight = FontWeight.Medium,
-                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                                )
-                                                                Text(
-                                                                    text = member.roleEntity.name,
-                                                                    style = MaterialTheme.typography.bodySmall,
-                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                                                )
-                                                            }
-
-                                                            if (uiState.canManageTeam) {
-                                                                IconButton(onClick = { onRemoveMember(member) }) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Default.Delete,
-                                                                        contentDescription = "Удалить сотрудника",
-                                                                        tint = MaterialTheme.colorScheme.error
+                                                            Row(
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                Column(modifier = Modifier.weight(1f)) {
+                                                                    val fullName = buildString {
+                                                                        append(member.lastName)
+                                                                        append(" ")
+                                                                        append(member.firstName)
+                                                                        member.middleName?.let { append(" ").append(it) }
+                                                                    }
+                                                                    Text(
+                                                                        text = fullName,
+                                                                        style = MaterialTheme.typography.bodyMedium,
+                                                                        fontWeight = FontWeight.Medium,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                                                     )
+                                                                    Text(
+                                                                        text = member.roleEntity.name,
+                                                                        style = MaterialTheme.typography.bodySmall,
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                                                    )
+                                                                }
+
+                                                                if (uiState.canManageTeam) {
+                                                                    IconButton(onClick = { onRemoveMember(member) }) {
+                                                                        Icon(
+                                                                            imageVector = Icons.Default.Delete,
+                                                                            contentDescription = "Удалить сотрудника",
+                                                                            tint = MaterialTheme.colorScheme.error
+                                                                        )
+                                                                    }
                                                                 }
                                                             }
                                                         }
