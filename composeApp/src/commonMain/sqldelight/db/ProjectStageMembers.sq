@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS project_stage_members (
+    stage_id INT NOT NULL REFERENCES project_stages(id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (stage_id, user_id)
+);
