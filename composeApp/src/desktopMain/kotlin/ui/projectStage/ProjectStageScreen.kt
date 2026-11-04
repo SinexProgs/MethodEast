@@ -53,6 +53,7 @@ import java.time.LocalDate
 class ProjectStageScreen(
     private val stage: ProjectStageEntity? = null,
     private val projectId: Int,
+    private val isProjectArchived: Boolean = false,
     private val onStageSaved: (() -> Unit)? = null
 ) : Screen {
 
@@ -63,7 +64,7 @@ class ProjectStageScreen(
         val snackbarHostState = remember { SnackbarHostState() }
 
         MvvmScreen(
-            factory = { ProjectStageViewModel(initialStage = stage, projectId = projectId) }
+            factory = { ProjectStageViewModel(initialStage = stage, projectId = projectId, isProjectArchived = isProjectArchived) }
         ) { viewModel, uiState ->
             ProjectStageScreenContent(
                 uiState = uiState,

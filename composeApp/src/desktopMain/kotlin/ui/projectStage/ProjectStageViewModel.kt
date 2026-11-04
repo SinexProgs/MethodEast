@@ -61,7 +61,8 @@ data class ProjectStageUiState(
     val isPlannedEndDatePickerOpen: Boolean = false,
     val isDeleteDialogOpen: Boolean = false,
     val attachmentToDelete: StageAttachmentEntity? = null,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
+    val isProjectArchived: Boolean = false
 ) {
     val isEditMode: Boolean
         get() = stage != null
@@ -70,19 +71,19 @@ data class ProjectStageUiState(
         get() = members.any { it.id == loggedInUser.id }
 
     val canEditStage: Boolean
-        get() = loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canEditProjects
+        get() = !isProjectArchived && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canEditProjects)
 
     val isReadOnly: Boolean
         get() = !canEditStage
 
     val canAddAttachments: Boolean
-        get() = isEditMode && (canEditStage || (loggedInUser.roleEntity.canContributeToAssignedProjects && isUserInTeam))
+        get() = !isProjectArchived && isEditMode && (canEditStage || (loggedInUser.roleEntity.canContributeToAssignedProjects && isUserInTeam))
 
     val canManageTeam: Boolean
-        get() = isEditMode && canEditStage
+        get() = !isProjectArchived && isEditMode && canEditStage
 
     fun canDeleteAttachment(attachment: StageAttachmentEntity): Boolean {
-        return canEditStage || attachment.userId == loggedInUser.id
+        return !isProjectArchived && (canEditStage || attachment.userId == loggedInUser.id)
     }
 
     val hasUnsavedChanges: Boolean
@@ -105,6 +106,7 @@ data class ProjectStageUiState(
 class ProjectStageViewModel(
     initialStage: ProjectStageEntity? = null,
     projectId: Int,
+    isProjectArchived: Boolean = false,
     private val stagesRepository: ProjectStagesRepository = ServiceLocator.get(),
     private val attachmentsRepository: AttachmentsRepository = ServiceLocator.get(),
     private val membersRepository: ProjectStageMembersRepository = ServiceLocator.get(),
@@ -116,6 +118,7 @@ class ProjectStageViewModel(
         ProjectStageUiState(
             stage = initialStage,
             projectId = projectId,
+            isProjectArchived = isProjectArchived,
             name = initialStage?.name ?: "",
             taskDescription = initialStage?.taskDescription ?: "",
             plannedStartDate = initialStage?.plannedStartDate ?: LocalDate.now(),

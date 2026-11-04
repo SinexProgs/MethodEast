@@ -62,7 +62,9 @@ data class ProjectUiState(
         get() = project != null
 
     val isReadOnly: Boolean
-        get() = if (isEditMode) {
+        get() = if (isArchived) {
+            true
+        } else if (isEditMode) {
             !loggedInUser.roleEntity.isAdmin && !loggedInUser.roleEntity.canEditProjects
         } else {
             !loggedInUser.roleEntity.isAdmin && !loggedInUser.roleEntity.canAddProjects
@@ -75,7 +77,7 @@ data class ProjectUiState(
         get() = isEditMode && loggedInUser.roleEntity.isAdmin
 
     val canAddStages: Boolean
-        get() = isEditMode && !isReadOnly
+        get() = isEditMode && !isArchived && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canEditProjects)
 
     val isStatusLockedToDraft: Boolean
         get() = stages.isEmpty()
@@ -97,7 +99,7 @@ data class ProjectUiState(
         }
 
     val canSave: Boolean
-        get() = nameText.isNotBlank() && manager != null && !isSaving && (!isEditMode || hasUnsavedChanges)
+        get() = !isArchived && !isReadOnly && nameText.isNotBlank() && manager != null && !isSaving && (!isEditMode || hasUnsavedChanges)
 }
 
 class ProjectViewModel(
@@ -183,18 +185,22 @@ class ProjectViewModel(
     }
 
     fun onProjectNameChanged(name: String) {
+        if (_uiState.value.isReadOnly) return
         _uiState.update { it.copy(nameText = name) }
     }
 
     fun onDescriptionChanged(description: String) {
+        if (_uiState.value.isReadOnly) return
         _uiState.update { it.copy(descriptionText = description) }
     }
 
     fun onManagerSelected(user: UserEntity) {
+        if (_uiState.value.isReadOnly) return
         _uiState.update { it.copy(manager = user) }
     }
 
     fun onStatusChanged(newStatus: ProjectStatus) {
+        if (_uiState.value.isReadOnly) return
         if (_uiState.value.isStatusLockedToDraft && newStatus != ProjectStatus.DRAFT) {
             return
         }
@@ -215,18 +221,19 @@ class ProjectViewModel(
     }
 
     fun onCreatedDateChanged(dateMillis: Long?) {
-        if (dateMillis == null) return
+        if (_uiState.value.isReadOnly || dateMillis == null) return
         val localDate = millisToLocalDate(dateMillis)
         _uiState.update { it.copy(createdDate = localDate, isCreatedDatePickerOpened = false) }
     }
 
     fun onFinishedDateChanged(dateMillis: Long?) {
-        if (dateMillis == null) return
+        if (_uiState.value.isReadOnly || dateMillis == null) return
         val localDate = millisToLocalDate(dateMillis)
         _uiState.update { it.copy(finishedDate = localDate, isFinishedDatePickerOpened = false) }
     }
 
     fun onIsCreatedDatePickerOpenedChanged(opened: Boolean) {
+        if (_uiState.value.isReadOnly && opened) return
         _uiState.update { it.copy(isCreatedDatePickerOpened = opened) }
     }
 
@@ -295,6 +302,10 @@ class ProjectViewModel(
         onError: suspend (String) -> Unit
     ) {
         val state = _uiState.value
+        if (state.isArchived) {
+            viewModelScope.launch { onError("Заархивированный проект нельзя редактировать") }
+            return
+        }
         val nameTrimmed = state.nameText.trim()
         if (nameTrimmed.isEmpty()) {
             viewModelScope.launch { onError("Название проекта не может быть пустым") }
