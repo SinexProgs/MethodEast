@@ -3,10 +3,9 @@ package ui.project
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -142,7 +141,6 @@ fun ProjectScreenContent(
     onReloadStages: () -> Unit = {}
 ) {
     var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
-    val stagesListState = rememberLazyListState()
 
     val managerFullName = remember(uiState.manager) {
         val mgr = uiState.manager
@@ -275,13 +273,13 @@ fun ProjectScreenContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
                                 .padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
                             Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
+                                modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 OutlinedTextField(
@@ -358,25 +356,26 @@ fun ProjectScreenContent(
                                         modifier = Modifier.weight(1f)
                                     )
 
-                                    if (uiState.canAddStages) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                navigator?.push(
-                                                    ProjectStageScreen(
-                                                        projectId = uiState.project!!.id,
-                                                        onStageSaved = onReloadStages
-                                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            val projId = uiState.project?.id ?: return@OutlinedButton
+                                            navigator?.push(
+                                                ProjectStageScreen(
+                                                    projectId = projId,
+                                                    isProjectArchived = uiState.isArchived,
+                                                    onStageSaved = onReloadStages
                                                 )
-                                            },
-                                            shape = RoundedCornerShape(4.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = null
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Добавить этап")
-                                        }
+                                        },
+                                        enabled = uiState.canAddStages,
+                                        shape = RoundedCornerShape(4.dp),
+                                        modifier = Modifier.size(40.dp),
+                                        contentPadding = PaddingValues(0.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Add,
+                                            contentDescription = "Добавить этап"
+                                        )
                                     }
                                 }
 
@@ -385,7 +384,7 @@ fun ProjectScreenContent(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .weight(1f)
+                                            .padding(vertical = 32.dp)
                                     ) {
                                         Text(
                                             text = if (!uiState.isEditMode) {
@@ -398,17 +397,11 @@ fun ProjectScreenContent(
                                         )
                                     }
                                 } else {
-                                    LazyColumn(
-                                        state = stagesListState,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        items(
-                                            items = uiState.stages,
-                                            key = { it.id }
-                                        ) { stage ->
+                                        uiState.stages.forEach { stage ->
                                             StageRowCard(
                                                 stage = stage,
                                                 onClick = {
@@ -416,6 +409,7 @@ fun ProjectScreenContent(
                                                         ProjectStageScreen(
                                                             stage = stage,
                                                             projectId = stage.projectId,
+                                                            isProjectArchived = uiState.isArchived,
                                                             onStageSaved = onReloadStages
                                                         )
                                                     )
@@ -427,9 +421,7 @@ fun ProjectScreenContent(
                             }
 
                             Card(
-                                modifier = Modifier
-                                    .width(300.dp)
-                                    .fillMaxHeight(),
+                                modifier = Modifier.width(300.dp),
                                 shape = RoundedCornerShape(8.dp),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
