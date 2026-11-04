@@ -105,13 +105,16 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
                         ) {
-                            IconButton(onClick = {
-                                if (uiState.hasUnsavedChanges) {
-                                    isUnsavedChangesDialogOpened = true
-                                } else {
-                                    navigator?.pop()
+                            IconButton(
+                                modifier = Modifier.padding(top = 8.dp),
+                                onClick = {
+                                    if (uiState.hasUnsavedChanges) {
+                                        isUnsavedChangesDialogOpened = true
+                                    } else {
+                                        navigator?.pop()
+                                    }
                                 }
-                            }) {
+                            ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Default.ArrowBack,
                                     contentDescription = "Вернуться"
@@ -172,7 +175,7 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                                     )
                                                 }
                                             })
-                                        } else
+                                        } else {
                                             viewModel.createUser(onSuccess = {
                                                 coroutineScope.launch {
                                                     snackbarState.showSnackbar(
@@ -188,27 +191,25 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                                     )
                                                 }
                                             })
-                                    },
-                                    modifier = Modifier.height(56.dp).align(Alignment.Bottom)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (isEditMode) {
-                                            Icon(
-                                                imageVector = Icons.Default.Edit,
-                                                contentDescription = "Применить"
-                                            )
-                                            Text("Применить")
-                                        } else {
-                                            Icon(
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = "Добавить"
-                                            )
-                                            Text("Добавить")
                                         }
-                                    }
+                                    },
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .height(56.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isEditMode) Icons.Default.Edit else Icons.Default.Add,
+                                        contentDescription = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (isEditMode) "Применить" else "Создать")
                                 }
                                 if (uiState.userId != null) {
-                                    IconButton(enabled = !isLoading, onClick = { isDeleteConfirmDialogOpened = true }) {
+                                    IconButton(
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        enabled = !isLoading,
+                                        onClick = { isDeleteConfirmDialogOpened = true }
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Default.Delete,
                                             contentDescription = "Удалить",
@@ -266,11 +267,17 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     value = if (uiState.hireDateMillis != null) getDateMillisAsString(uiState.hireDateMillis) else "",
                                     label = { Text("Дата найма") },
                                     trailingIcon = {
-                                        if (!isReadOnly)
-                                            Icon(
-                                                imageVector = Icons.Default.DateRange,
-                                                contentDescription = "Календарь"
-                                            )
+                                        if (!isReadOnly) {
+                                            IconButton(
+                                                onClick = { viewModel.onIsHireDatePickerOpenedChanged(true) },
+                                                enabled = !isLoading
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.DateRange,
+                                                    contentDescription = "Календарь"
+                                                )
+                                            }
+                                        }
                                     },
                                     readOnly = true,
                                     singleLine = true,
