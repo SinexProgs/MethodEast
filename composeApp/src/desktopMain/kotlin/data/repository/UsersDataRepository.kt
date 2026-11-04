@@ -129,7 +129,6 @@ class UsersDataRepository(
                 searchRegex = """\y.*(${searchQuery.replace(multipleWhitespaceRegex, "|")}).*\y"""
             }
 
-            delay(1.seconds) //TODO DELETE
             var totalCount: Long = 0
             Pair(
                 database.usersQueries.selectUsersPaged(
