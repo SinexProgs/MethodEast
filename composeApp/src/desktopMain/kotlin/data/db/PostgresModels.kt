@@ -15,12 +15,6 @@ data class PostgresConfig(
         }
 }
 
-data class DbItem(
-    val id: Long,
-    val content: String,
-    val createdAt: String
-)
-
 sealed interface ConnectionStatus {
     data object Disconnected : ConnectionStatus
     data object Connecting : ConnectionStatus

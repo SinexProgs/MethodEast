@@ -18,13 +18,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
-import data.entity.ProjectEntity
 import entity.ProjectListFilterType
-import entity.ProjectStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.ui.tooling.preview.Preview
-import ui.app.DarkColors
 import ui.component.BigErrorMessage
 import ui.component.DatePickerModal
 import ui.component.OutlinedGroupBox

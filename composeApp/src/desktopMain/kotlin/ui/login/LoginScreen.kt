@@ -2,7 +2,6 @@ package ui.login
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,8 +20,7 @@ import cafe.adriel.voyager.navigator.Navigator
 import methodeast.composeapp.generated.resources.Res
 import methodeast.composeapp.generated.resources.methodeast_logo
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.ui.tooling.preview.Preview
-import ui.HomeScreen
+import ui.projectList.ProjectListScreen
 import ui.utils.MvvmScreen
 
 class LoginScreen : Screen {
@@ -75,7 +73,7 @@ class LoginScreen : Screen {
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = {
                             viewModel.tryLogin(onLogin = {
-                                navigator?.push(HomeScreen())
+                                navigator?.push(ProjectListScreen())
                             })
                         }),
                         onValueChange = viewModel::onPasswordChanged,
@@ -93,7 +91,7 @@ class LoginScreen : Screen {
                         enabled = uiState.login.isNotEmpty() && uiState.password.isNotEmpty() && uiState.state != LoginState.LOADING,
                         onClick = {
                             viewModel.tryLogin(onLogin = {
-                                navigator?.push(HomeScreen())
+                                navigator?.push(ProjectListScreen())
                             })
                         },
                         modifier = Modifier.fillMaxWidth()
