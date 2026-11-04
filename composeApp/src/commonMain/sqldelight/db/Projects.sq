@@ -5,5 +5,6 @@ CREATE TABLE IF NOT EXISTS projects (
     name VARCHAR(255) NOT NULL,
     description TEXT,
     manager_id INT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-    status VARCHAR(32) AS ProjectStatus NOT NULL DEFAULT 'DRAFT'
+    status VARCHAR(32) AS ProjectStatus NOT NULL DEFAULT 'DRAFT',
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE
 );
