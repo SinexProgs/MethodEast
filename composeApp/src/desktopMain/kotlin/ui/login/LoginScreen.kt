@@ -110,15 +110,4 @@ class LoginScreen : Screen {
             }
         }
     }
-
-}
-
-@Preview
-@Composable
-fun LoginScreenPreview() {
-    MaterialTheme {
-        Box(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
-            LoginScreen().Content()
-        }
-    }
 }

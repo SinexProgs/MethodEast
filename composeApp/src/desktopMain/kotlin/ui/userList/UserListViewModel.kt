@@ -60,7 +60,6 @@ class UserListViewModel(
 
     init {
         //search(loadSilently = false)
-        println("reveal the hi")
     }
 
     fun switchToPage(page: Long, onSwitch: (suspend () -> Unit)? = null) {
