@@ -43,6 +43,7 @@ import ui.component.SimplerAlertDialog
 import ui.login.LoginScreen
 import ui.postgres.PostgresDBScreen
 import ui.projectList.ProjectListScreen
+import ui.report.ReportScreen
 import ui.roles.RolesScreen
 import ui.userList.UserListScreen
 import ui.utils.MvvmScreen
@@ -112,12 +113,12 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                                 navigator = navigator
                             )
                         }
-                        if (uiState.loggedInUser?.roleEntity?.canMakeReports ?: false) {
+                        if ((uiState.loggedInUser?.roleEntity?.isAdmin ?: false) || (uiState.loggedInUser?.roleEntity?.canMakeReports ?: false)) {
                             VerticalDivider()
                             HeaderTabButton(
                                 name = "Отчёт",
                                 icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                                screenFactory = { HomeScreen() },
+                                screenFactory = { ReportScreen() },
                                 navigator = navigator
                             )
                         }
