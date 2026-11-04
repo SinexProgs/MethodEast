@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,7 +83,10 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     if (isSelectMode) {
-                        IconButton(onClick = { navigator?.pop() }) {
+                        IconButton(
+                            modifier = Modifier.padding(top = 8.dp),
+                            onClick = { navigator?.pop() }
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Default.ArrowBack,
                                 contentDescription = "Вернуться"
@@ -90,19 +94,16 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                         }
                     }
                     if (uiState.loggedInUser.roleEntity.isAdmin && !isSelectMode) {
-                        Button(
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        OutlinedButton(
                             onClick = { navigator?.push(UserProfileScreen()) },
-                            modifier = Modifier.height(56.dp).align(Alignment.Bottom)
+                            modifier = Modifier.padding(top = 8.dp).size(56.dp),
+                            shape = RoundedCornerShape(4.dp),
+                            contentPadding = PaddingValues(0.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = "Добавить"
-                                )
-                                Text("Добавить")
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Добавить"
+                            )
                         }
                     }
                     OutlinedTextField(
@@ -148,22 +149,20 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                             }
                         }
                     }
-                    /*Column {
-                        for (status in UserStatus.entries)
-                            Button(onClick = { viewModel.testChangeUserStatus(status) }) { Text(status.toString()) }
-                    }*/
-                    IconButton(
+                    OutlinedButton(
                         onClick = {
                             viewModel.search(
                                 loadSilently = false,
                                 onSearchEnd = suspend { listState.scrollToItem(0) })
                         },
                         enabled = !isLoading,
+                        shape = CircleShape,
+                        modifier = Modifier.padding(top = 8.dp).size(56.dp),
+                        contentPadding = PaddingValues(0.dp)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = Color.White,
+                                modifier = Modifier.size(24.dp),
                                 strokeWidth = 2.dp
                             )
                         } else {
