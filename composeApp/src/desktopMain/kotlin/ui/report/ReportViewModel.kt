@@ -33,20 +33,20 @@ enum class ReportPeriod(val displayName: String) {
 data class ReportUiState(
     val loggedInUser: UserEntity = UserEntity(
         id = -1,
-        login = "admin",
-        firstName = "Администратор",
-        lastName = "Системы",
+        login = "",
+        firstName = "",
+        lastName = "",
         middleName = null,
         roleEntity = RoleEntity(
-            id = 1,
-            name = "Администратор",
-            adminLevel = 100,
-            canViewUsers = true,
-            canAddProjects = true,
-            canEditProjects = true,
-            canContributeToAssignedProjects = true,
-            canArchiveProjects = true,
-            canMakeReports = true
+            id = -1,
+            name = "",
+            adminLevel = -1,
+            canViewUsers = false,
+            canAddProjects = false,
+            canEditProjects = false,
+            canContributeToAssignedProjects = false,
+            canArchiveProjects = false,
+            canMakeReports = false
         )
     ),
     val state: GeneralScreenState = GeneralScreenState.LOADING,

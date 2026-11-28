@@ -33,7 +33,7 @@ import java.awt.Frame
 import java.io.File
 import java.time.LocalDate
 
-class ReportScreen : Screen {
+class ReportScreen(private val viewModel: ReportViewModel = ReportViewModel()) : Screen {
 
     @Composable
     override fun Content() {
@@ -41,7 +41,7 @@ class ReportScreen : Screen {
         val snackbarHostState = remember { SnackbarHostState() }
 
         MvvmScreen(
-            factory = { ReportViewModel() }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             ReportScreenContent(
                 uiState = uiState,

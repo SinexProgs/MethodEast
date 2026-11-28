@@ -24,20 +24,20 @@ import java.time.LocalDate
 data class ProjectStageUiState(
     val loggedInUser: UserEntity = UserEntity(
         id = -1,
-        login = "admin",
-        firstName = "Администратор",
-        lastName = "Системы",
+        login = "",
+        firstName = "",
+        lastName = "",
         middleName = null,
         roleEntity = RoleEntity(
-            id = 1,
-            name = "Администратор",
-            adminLevel = 100,
-            canViewUsers = true,
-            canAddProjects = true,
-            canEditProjects = true,
-            canContributeToAssignedProjects = true,
-            canArchiveProjects = true,
-            canMakeReports = true
+            id = -1,
+            name = "",
+            adminLevel = -1,
+            canViewUsers = false,
+            canAddProjects = false,
+            canEditProjects = false,
+            canContributeToAssignedProjects = false,
+            canArchiveProjects = false,
+            canMakeReports = false
         )
     ),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
@@ -58,7 +58,8 @@ data class ProjectStageUiState(
     val isDeleteDialogOpen: Boolean = false,
     val attachmentToDelete: StageAttachmentEntity? = null,
     val isSaving: Boolean = false,
-    val isProjectArchived: Boolean = false
+    val isProjectArchived: Boolean = false,
+    val projectManagerId: Int = -1
 ) {
     val isEditMode: Boolean
         get() = stage != null
@@ -76,7 +77,7 @@ data class ProjectStageUiState(
         get() = !isProjectArchived && isEditMode && (canEditStage || (loggedInUser.roleEntity.canContributeToAssignedProjects && isUserInTeam))
 
     val canManageTeam: Boolean
-        get() = !isProjectArchived && isEditMode && canEditStage
+        get() = !isProjectArchived && isEditMode && canEditStage && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.id == projectManagerId)
 
     fun canDeleteAttachment(attachment: StageAttachmentEntity): Boolean {
         return !isProjectArchived && (canEditStage || attachment.userId == loggedInUser.id)
@@ -103,6 +104,7 @@ class ProjectStageViewModel(
     initialStage: ProjectStageEntity? = null,
     projectId: Int,
     isProjectArchived: Boolean = false,
+    projectManagerId: Int,
     private val stagesRepository: ProjectStagesRepository = ServiceLocator.get(),
     private val attachmentsRepository: AttachmentsRepository = ServiceLocator.get(),
     private val membersRepository: ProjectStageMembersRepository = ServiceLocator.get(),
@@ -115,6 +117,7 @@ class ProjectStageViewModel(
             stage = initialStage,
             projectId = projectId,
             isProjectArchived = isProjectArchived,
+            projectManagerId = projectManagerId,
             name = initialStage?.name ?: "",
             taskDescription = initialStage?.taskDescription ?: "",
             plannedStartDate = initialStage?.plannedStartDate ?: LocalDate.now(),

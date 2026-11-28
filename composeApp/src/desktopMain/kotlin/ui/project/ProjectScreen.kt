@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,10 @@ import utils.getDateMillisAsString
 import utils.localDateToMillis
 import java.time.LocalDate
 
-class ProjectScreen(private val project: ProjectEntity? = null) : Screen {
+class ProjectScreen(
+    private val project: ProjectEntity? = null,
+    private val viewModel: ProjectViewModel = ProjectViewModel(initialProject = project))
+    : Screen {
 
     @Composable
     override fun Content() {
@@ -45,7 +49,7 @@ class ProjectScreen(private val project: ProjectEntity? = null) : Screen {
         val snackbarHostState = remember { SnackbarHostState() }
 
         MvvmScreen(
-            factory = { ProjectViewModel(initialProject = project) }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             ProjectScreenContent(
                 uiState = uiState,
@@ -213,14 +217,18 @@ fun ProjectScreenContent(
                     }
 
                     if (uiState.canArchiveProject) {
+                        val isCompletedOrCancelled =
+                            uiState.status == ProjectStatus.COMPLETED || uiState.status == ProjectStatus.CANCELLED
                         IconButton(
                             modifier = Modifier.padding(top = 8.dp),
+                            enabled = isCompletedOrCancelled,
                             onClick = onToggleArchive
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Archive,
                                 contentDescription = if (uiState.isArchived) "Разархивировать" else "Архивировать",
-                                tint = if (uiState.isArchived) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                tint = if (uiState.isArchived) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.alpha(if (isCompletedOrCancelled) 1f else 0.5f)
                             )
                         }
                     }

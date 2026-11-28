@@ -42,7 +42,12 @@ class ProjectStageScreen(
     private val stage: ProjectStageEntity? = null,
     private val projectId: Int,
     private val isProjectArchived: Boolean = false,
-    private val onStageSaved: (() -> Unit)? = null
+    private val onStageSaved: (() -> Unit)? = null,
+    private val viewModel: ProjectStageViewModel = ProjectStageViewModel(
+        initialStage = stage,
+        projectId = projectId,
+        isProjectArchived = isProjectArchived
+    )
 ) : Screen {
 
     @Composable
@@ -52,7 +57,7 @@ class ProjectStageScreen(
         val snackbarHostState = remember { SnackbarHostState() }
 
         MvvmScreen(
-            factory = { ProjectStageViewModel(initialStage = stage, projectId = projectId, isProjectArchived = isProjectArchived) }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             ProjectStageScreenContent(
                 uiState = uiState,
@@ -412,7 +417,11 @@ fun ProjectStageScreenContent(
                                         OutlinedButton(
                                             onClick = {
                                                 coroutineScope.launch(Dispatchers.IO) {
-                                                    val dialog = FileDialog(null as Frame?, "Выберите файл для прикрепления", FileDialog.LOAD)
+                                                    val dialog = FileDialog(
+                                                        null as Frame?,
+                                                        "Выберите файл для прикрепления",
+                                                        FileDialog.LOAD
+                                                    )
                                                     dialog.isVisible = true
                                                     val dir = dialog.directory
                                                     val file = dialog.file
@@ -506,7 +515,11 @@ fun ProjectStageScreenContent(
                                                         }
 
                                                         if (uiState.canDeleteAttachment(attachment)) {
-                                                            IconButton(onClick = { onOpenDeleteAttachmentDialog(attachment) }) {
+                                                            IconButton(onClick = {
+                                                                onOpenDeleteAttachmentDialog(
+                                                                    attachment
+                                                                )
+                                                            }) {
                                                                 Icon(
                                                                     imageVector = Icons.Default.Delete,
                                                                     contentDescription = "Удалить документ",
@@ -712,7 +725,9 @@ fun ProjectStageScreenContent(
                                                                     Text(
                                                                         text = member.roleEntity.name,
                                                                         style = MaterialTheme.typography.bodySmall,
-                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                                            alpha = 0.7f
+                                                                        )
                                                                     )
                                                                 }
 

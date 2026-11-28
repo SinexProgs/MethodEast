@@ -36,7 +36,7 @@ import ui.utils.MvvmScreen
 import utils.getDateMillisAsString
 import utils.localDateToMillis
 
-class ProjectListScreen : Screen {
+class ProjectListScreen(private val viewModel: ProjectListViewModel = ProjectListViewModel()) : Screen {
 
     @Composable
     override fun Content() {
@@ -45,7 +45,7 @@ class ProjectListScreen : Screen {
         val snackbarHostState = remember { SnackbarHostState() }
 
         MvvmScreen(
-            factory = { ProjectListViewModel() }
+            viewModel = viewModel
         ) { viewModel, uiState ->
             LaunchedEffect(Unit) {
                 viewModel.loadData()
