@@ -35,11 +35,14 @@ import ui.ConnectionScreen
 import ui.component.HideableText
 import ui.component.SimplerAlertDialog
 import ui.login.LoginScreen
+import ui.project.ProjectScreen
 import ui.projectList.ProjectListScreen
+import ui.projectStage.ProjectStageScreen
 import ui.report.ReportScreen
-import ui.roles.RolesScreen
 import ui.userList.UserListScreen
+import ui.userProfile.UserProfileScreen
 import ui.utils.MvvmScreen
+import kotlin.reflect.KClass
 
 @Composable
 @Preview
@@ -86,35 +89,24 @@ private fun AppContent(viewModel: AppViewModel, uiState: AppUiState, navigator: 
                             name = "Проекты",
                             icon = Icons.AutoMirrored.Outlined.ListAlt,
                             screenFactory = { ProjectListScreen() },
+                            additionalScreensToHighlight = listOf(ProjectScreen::class, ProjectStageScreen::class),
                             navigator = navigator
                         )
-                        if (uiState.loggedInUser?.roleEntity?.canViewUsers ?: false) {
-                            VerticalDivider()
-                            HeaderTabButton(
-                                name = "Сотрудники",
-                                icon = Icons.Outlined.People,
-                                screenFactory = { UserListScreen() },
-                                navigator = navigator
-                            )
-                        }
-                        if (uiState.loggedInUser?.roleEntity?.isAdmin ?: false) {
-                            VerticalDivider()
-                            HeaderTabButton(
-                                name = "Должности",
-                                icon = Icons.Outlined.WorkOutline,
-                                screenFactory = { RolesScreen() },
-                                navigator = navigator
-                            )
-                        }
-                        if ((uiState.loggedInUser?.roleEntity?.isAdmin ?: false) || (uiState.loggedInUser?.roleEntity?.canMakeReports ?: false)) {
-                            VerticalDivider()
-                            HeaderTabButton(
-                                name = "Отчёт",
-                                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                                screenFactory = { ReportScreen() },
-                                navigator = navigator
-                            )
-                        }
+                        VerticalDivider()
+                        HeaderTabButton(
+                            name = "Сотрудники",
+                            icon = Icons.Outlined.People,
+                            screenFactory = { UserListScreen() },
+                            additionalScreensToHighlight = listOf(UserProfileScreen::class),
+                            navigator = navigator
+                        )
+                        VerticalDivider()
+                        HeaderTabButton(
+                            name = "Отчёт",
+                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            screenFactory = { ReportScreen() },
+                            navigator = navigator
+                        )
                         VerticalDivider()
                     }
 
@@ -175,11 +167,13 @@ private inline fun <reified T : Screen> HeaderTabButton(
     name: String,
     icon: ImageVector,
     crossinline screenFactory: () -> T,
+    additionalScreensToHighlight: List<KClass<out Screen>>? = null,
     navigator: Navigator
 ) {
     Box(modifier = Modifier.width(IntrinsicSize.Min).fillMaxHeight()) {
         AnimatedVisibility(
-            visible = navigator.lastItem is T,
+            visible = navigator.lastItem is T || (additionalScreensToHighlight?.any { it.isInstance(navigator.lastItem) }
+                ?: false),
             enter = expandVertically(),
             exit = shrinkVertically(),
             modifier = Modifier.alpha(0.5f)

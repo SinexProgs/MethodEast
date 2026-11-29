@@ -58,9 +58,6 @@ class PostgresService {
                 ),
                 projectsAdapter = Projects.Adapter(
                     statusAdapter = EnumColumnAdapter()
-                ),
-                usersAdapter = Users.Adapter(
-                    statusAdapter = EnumColumnAdapter()
                 )
             )
 

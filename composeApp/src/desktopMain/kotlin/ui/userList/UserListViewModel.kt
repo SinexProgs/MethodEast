@@ -2,8 +2,6 @@ package ui.userList
 
 import data.entity.UserEntity
 import domain.UsersRepository
-import entity.UserListSortType
-import entity.UserStatus
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +12,7 @@ import ui.entity.GeneralScreenState
 import ui.utils.BaseViewModel
 import ui.utils.ceilDiv
 
-data class UserListSearchParams(val searchText: String, val sortType: UserListSortType)
+data class UserListSearchParams(val searchText: String)
 
 data class UserListUiState(
     val currentPage: Long = 0,
@@ -24,11 +22,8 @@ data class UserListUiState(
     val users: List<UserEntity> = emptyList(),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
     val searchText: String = "",
-    val isSortMenuExpanded: Boolean = false,
-    val sortType: UserListSortType = UserListSortType.NAME,
     val lastSearchParams: UserListSearchParams = UserListSearchParams(
         searchText = "",
-        sortType = UserListSortType.NAME
     ),
     val showFired: Boolean = false,
     val errorMessage: String? = null,
@@ -48,15 +43,7 @@ class UserListViewModel(
     override val uiState: StateFlow<UserListUiState> = _uiState.asStateFlow()
 
     fun onSearchTextChanged(value: String) = _uiState.update { it.copy(searchText = value) }
-    fun onSortMenuExpandedChanged(value: Boolean) = _uiState.update { it.copy(isSortMenuExpanded = value) }
-    fun onSortTypeChanged(value: UserListSortType) = _uiState.update { it.copy(sortType = value) }
     fun onShowFiredChanged(value: Boolean) = _uiState.update { it.copy(showFired = value) }
-    fun testChangeUserStatus(value: UserStatus) {
-        val state = _uiState.value
-        var usr = state.users[0]
-        usr = usr.copy(id = state.users.size + 1, status = value)
-        _uiState.update { it.copy(users = state.users + usr) }
-    }
 
     init {
         //search(loadSilently = false)
@@ -78,8 +65,7 @@ class UserListViewModel(
             it.copy(
                 state = if (loadSilently) GeneralScreenState.SILENT_LOADING else GeneralScreenState.LOADING,
                 lastSearchParams = if (updateSearchParams) UserListSearchParams(
-                    state.searchText,
-                    state.sortType
+                    state.searchText
                 ) else state.lastSearchParams,
                 currentPage = if (resetPage || state.pageCount == 0L) 0 else state.currentPage.coerceIn(0..<state.pageCount),
             )
@@ -89,7 +75,6 @@ class UserListViewModel(
         viewModelScope.launch(context = Dispatchers.IO) {
             usersRepository.searchUsersPaged(
                 searchQuery = state.lastSearchParams.searchText,
-                sortType = state.lastSearchParams.sortType,
                 currentPage = state.currentPage,
                 usersPerPage = state.usersPerPage
             )

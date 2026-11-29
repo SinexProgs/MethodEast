@@ -1,10 +1,7 @@
 package ui.userProfile
 
-import data.entity.RoleEntity
 import data.entity.UserEntity
-import domain.RolesRepository
 import domain.UsersRepository
-import entity.UserStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,9 +20,7 @@ data class UserProfileUiState(
     val loggedInUser: UserEntity,
     val state: GeneralScreenState = GeneralScreenState.SILENT_LOADING,
     val errorMessage: String? = null,
-    val rolesLoading: Boolean = true,
     val hasUnsavedChanges: Boolean = false,
-    val availableRoles: List<RoleEntity>? = null,
     val userId: Int? = null,
     val user: UserEntity? = null,
     val firstNameText: String = "",
@@ -34,10 +29,7 @@ data class UserProfileUiState(
     var loginText: String = "",
     var passwordText: String = "",
     val hireDateMillis: Long? = null,
-    val selectedStatus: UserStatus = UserStatus.ACTIVE,
-    val selectedRole: RoleEntity? = null,
     val isHireDatePickerOpened: Boolean = false,
-    val isRolesDropdownExpanded: Boolean = false,
     val isPasswordShowed: Boolean = false,
 ) {
     companion object {
@@ -52,8 +44,6 @@ data class UserProfileUiState(
                 middleNameText = user.middleName ?: "",
                 loginText = user.login,
                 hireDateMillis = user.hireDateMillis,
-                selectedStatus = user.status,
-                selectedRole = user.roleEntity
             )
         }
     }
@@ -61,8 +51,7 @@ data class UserProfileUiState(
 
 class UserProfileViewModel(
     user: UserEntity?,
-    private val usersRepository: UsersRepository = ServiceLocator.get(),
-    private val rolesRepository: RolesRepository = ServiceLocator.get()
+    private val usersRepository: UsersRepository = ServiceLocator.get()
 ) : BaseViewModel<UserProfileUiState> {
     private val viewModelScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -83,7 +72,6 @@ class UserProfileViewModel(
     override val uiState: StateFlow<UserProfileUiState> = _uiState.asStateFlow()
 
     init {
-        getRolesList()
         refreshUser()
     }
 
@@ -97,42 +85,18 @@ class UserProfileViewModel(
 
     fun onPasswordChanged(value: String) = _uiState.update { it.copy(passwordText = value.take(128), hasUnsavedChanges = true) }
     fun onHireDateChanged(value: Long?) = _uiState.update { it.copy(hireDateMillis = value, hasUnsavedChanges = true) }
-    fun onStatusChanged(value: UserStatus) = _uiState.update { it.copy(selectedStatus = value, hasUnsavedChanges = true) }
-    fun onRoleChanged(value: RoleEntity) = _uiState.update { it.copy(selectedRole = value, hasUnsavedChanges = true) }
 
     fun onIsHireDatePickerOpenedChanged(value: Boolean) = _uiState.update { it.copy(isHireDatePickerOpened = value) }
-    fun onIsRolesDropdownExpandedChanged(value: Boolean) = _uiState.update { it.copy(isRolesDropdownExpanded = value) }
     fun onIsPasswordShowedChanged(value: Boolean) = _uiState.update { it.copy(isPasswordShowed = value) }
 
     fun getInputInvalidityReason(): String? {
         val state = _uiState.value
         if (state.loginText.length < 4) return "Логин должен содержать не менее 4 символов"
-        if (state.loggedInUser.roleEntity.isAdmin && state.passwordText.isEmpty()) return "Пароль не может быть пустым"
+        if (state.loggedInUser.isAdmin && state.passwordText.isEmpty()) return "Пароль не может быть пустым"
         if (state.firstNameText.isEmpty()) return "Имя не может быть пустым"
         if (state.lastNameText.isEmpty()) return "Фамилия не может быть пустой"
         if (state.hireDateMillis == null) return "Дата найма должна быть указана"
-        if (state.selectedRole == null) return "Должность должна быть указана"
         return null
-    }
-
-    fun getRolesList() {
-        _uiState.update { it.copy(rolesLoading = true) }
-
-        viewModelScope.launch(context = Dispatchers.IO) {
-            rolesRepository.getAllRoles()
-                .onSuccess { roles ->
-                    _uiState.update { it.copy(rolesLoading = false, availableRoles = roles) }
-                }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            rolesLoading = false,
-                            state = GeneralScreenState.ERROR,
-                            errorMessage = error.localizedMessage
-                        )
-                    }
-                }
-        }
     }
 
     fun refreshUser() {
@@ -154,8 +118,6 @@ class UserProfileViewModel(
                             loginText = user.login,
                             passwordText = password,
                             hireDateMillis = user.hireDateMillis,
-                            selectedStatus = user.status,
-                            selectedRole = user.roleEntity
                         )
                     }
                 }
@@ -187,8 +149,6 @@ class UserProfileViewModel(
                 lastName = state.lastNameText.trim().nullIfEquals(oldUser.lastName),
                 middleName = state.middleNameText.trim().nullIfEquals(oldUser.middleName),
                 hireDate = state.hireDateMillis.nullIfEquals(oldUser.hireDateMillis),
-                status = state.selectedStatus.nullIfEquals(oldUser.status),
-                roleId = state.selectedRole?.id.nullIfEquals(oldUser.roleEntity.id),
             )
                 .onSuccess {
                     _uiState.update { it.copy(state = GeneralScreenState.LOADED, hasUnsavedChanges = false) }
@@ -222,8 +182,6 @@ class UserProfileViewModel(
                 lastName = state.lastNameText.trim(),
                 middleName = state.middleNameText.trim(),
                 hireDate = state.hireDateMillis ?: -1,
-                status = state.selectedStatus,
-                roleId = state.selectedRole?.id ?: -1,
             )
                 .onSuccess { newUserId ->
                     _uiState.update { it.copy(userId = newUserId, state = GeneralScreenState.LOADED, hasUnsavedChanges = false) }

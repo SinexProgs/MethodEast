@@ -363,6 +363,7 @@ fun ProjectScreenContent(
                                                 ProjectStageScreen(
                                                     projectId = projId,
                                                     isProjectArchived = uiState.isArchived,
+                                                    projectManagerId = uiState.project.managerId,
                                                     onStageSaved = onReloadStages
                                                 )
                                             )
@@ -410,6 +411,7 @@ fun ProjectScreenContent(
                                                             stage = stage,
                                                             projectId = stage.projectId,
                                                             isProjectArchived = uiState.isArchived,
+                                                            projectManagerId = uiState.project?.managerId ?: -1,
                                                             onStageSaved = onReloadStages
                                                         )
                                                     )

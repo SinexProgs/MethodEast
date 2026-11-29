@@ -5,26 +5,11 @@ CREATE TABLE IF NOT EXISTS project_stage_members (
 );
 
 selectMembersByStageId:
-SELECT 
-    users.id,
-    users.login,
-    users.first_name,
-    users.last_name,
-    users.middle_name,
-    roles.id AS role_id,
-    roles.name AS role_name,
-    roles.admin_level,
-    roles.can_view_users,
-    roles.can_add_projects,
-    roles.can_edit_projects,
-    roles.can_contribute_to_assigned_projects,
-    roles.can_archive_projects,
-    roles.can_make_reports
+SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.is_admin
 FROM project_stage_members
 JOIN users ON project_stage_members.user_id = users.id
-JOIN roles ON users.role_id = roles.id
 WHERE project_stage_members.stage_id = :stageId
-ORDER BY users.last_name, users.first_name;
+ORDER BY users.last_name, users.first_name, users.middle_name;
 
 insertMember:
 INSERT INTO project_stage_members (stage_id, user_id)

@@ -2,8 +2,6 @@ package domain
 
 import data.entity.UserEntity
 import data.repository.AppLoginState
-import entity.UserListSortType
-import entity.UserStatus
 import kotlinx.coroutines.flow.StateFlow
 
 interface UsersRepository {
@@ -18,7 +16,6 @@ interface UsersRepository {
     suspend fun getAllUsers(): Result<List<UserEntity>>
     suspend fun searchUsersPaged(
         searchQuery: String,
-        sortType: UserListSortType,
         currentPage: Long,
         usersPerPage: Long
     ): Result<Pair<List<UserEntity>, Long>>
@@ -31,8 +28,6 @@ interface UsersRepository {
         lastName: String,
         middleName: String?,
         hireDate: Long,
-        status: UserStatus,
-        roleId: Int
     ): Result<Int>
     suspend fun deleteUser(id: Int): Result<Unit>
     suspend fun updateUser(
@@ -42,9 +37,6 @@ interface UsersRepository {
         firstName: String?,
         lastName: String?,
         middleName: String?,
-        hireDate: Long?,
-        status: UserStatus?,
-        roleId: Int?
+        hireDate: Long?
     ): Result<Unit>
-    suspend fun updateUserRole(userId: Int, newRoleId: Int): Result<Unit>
 }

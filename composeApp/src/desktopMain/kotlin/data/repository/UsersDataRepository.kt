@@ -4,8 +4,6 @@ import data.db.PostgresService
 import data.entity.UserEntity
 import db.AppDatabase
 import domain.UsersRepository
-import entity.UserListSortType
-import entity.UserStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,8 +38,7 @@ class UsersDataRepository(
             val user = database.usersQueries.selectByLoginPassword(
                 login,
                 password
-            ) { id, login, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
-                canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports ->
+            ) { id, login, firstName, lastName, middleName, hireDate, isAdmin ->
                 UserEntity.fromSelectData(
                     id = id,
                     login = login,
@@ -49,23 +46,9 @@ class UsersDataRepository(
                     lastName = lastName,
                     middleName = middleName,
                     hireDate = hireDate ?: LocalDate.MIN,
-                    status = status,
-                    roleId = roleId,
-                    roleName = name ?: throw NullPointerException("Роль не найдена"),
-                    roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
-                    roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
-                    roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
-                    roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
-                    roleCanContributeToAssignedProjects = canContributeToAssignedProjects ?: throw NullPointerException(
-                        "Роль не найдена"
-                    ),
-                    roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
-                    roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                    isAdmin = isAdmin,
                 )
             }.executeAsOneOrNull() ?: throw NullPointerException("Неверный логин или пароль")
-            if (user.status == UserStatus.FIRED) {
-                throw Exception("Сотрудник был уволен")
-            }
             _appLoginState.update { it.copy(isLoggedIn = true, loggedInUser = user) }
 
             user
@@ -81,10 +64,6 @@ class UsersDataRepository(
 
             val user = getUserByIdInternal(state.loggedInUser.id)
                 ?: throw NullPointerException("Пользователя больше не существует")
-            if (user.status == UserStatus.FIRED) {
-                _appLoginState.update { it.copy(isLoggedIn = false, loggedInUser = null) }
-                throw Exception("Сотрудник был уволен")
-            }
             _appLoginState.update { it.copy(isLoggedIn = true, loggedInUser = user) }
 
             user
@@ -113,7 +92,6 @@ class UsersDataRepository(
 
     override suspend fun searchUsersPaged(
         searchQuery: String,
-        sortType: UserListSortType,
         currentPage: Long,
         usersPerPage: Long
     ): Result<Pair<List<UserEntity>, Long>> {
@@ -131,12 +109,9 @@ class UsersDataRepository(
             Pair(
                 database.usersQueries.selectUsersPaged(
                     searchRegex = searchRegex,
-                    sortType = sortType.toString(),
                     usersPerPage = usersPerPage,
                     page = currentPage
-                ) { id, login, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
-                    canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports,
-                    curTotalCount ->
+                ) { id, login, firstName, lastName, middleName, hireDate, isAdmin, curTotalCount ->
                     totalCount = curTotalCount
                     UserEntity.fromSelectData(
                         id = id,
@@ -145,17 +120,7 @@ class UsersDataRepository(
                         lastName = lastName,
                         middleName = middleName,
                         hireDate = hireDate ?: LocalDate.MIN,
-                        status = status,
-                        roleId = roleId,
-                        roleName = name ?: throw NullPointerException("Роль не найдена"),
-                        roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
-                        roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
-                        roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
-                        roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
-                        roleCanContributeToAssignedProjects = canContributeToAssignedProjects
-                            ?: throw NullPointerException("Роль не найдена"),
-                        roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
-                        roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                        isAdmin = isAdmin
                     )
                 }.executeAsList(), totalCount
             )
@@ -165,8 +130,7 @@ class UsersDataRepository(
     override suspend fun getAllUsers(): Result<List<UserEntity>> {
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
-            database.usersQueries.selectAllUsersWithRole { id, login, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
-                                                           canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports ->
+            database.usersQueries.selectAllUsersWithRole { id, login, firstName, lastName, middleName, hireDate, isAdmin ->
                 UserEntity.fromSelectData(
                     id = id,
                     login = login,
@@ -174,46 +138,9 @@ class UsersDataRepository(
                     lastName = lastName,
                     middleName = middleName,
                     hireDate = hireDate ?: LocalDate.MIN,
-                    status = status,
-                    roleId = roleId,
-                    roleName = name ?: throw NullPointerException("Роль не найдена"),
-                    roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
-                    roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
-                    roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
-                    roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
-                    roleCanContributeToAssignedProjects = canContributeToAssignedProjects
-                        ?: throw NullPointerException("Роль не найдена"),
-                    roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
-                    roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                    isAdmin = isAdmin
                 )
             }.executeAsList()
-        }
-    }
-
-    override suspend fun updateUserRole(userId: Int, newRoleId: Int): Result<Unit> {
-        return runCatching {
-            refreshLoggedInUser()
-            val state = _appLoginState.value
-
-            if (!state.isLoggedIn || state.loggedInUser == null)
-                throw Exception("Пользователь не в аккаунте")
-
-            if (!state.loggedInUser.roleEntity.isAdmin)
-                throw Exception("Недостаточно прав для редактирования ролей пользователей")
-
-            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
-
-            val targetUser = getUserByIdInternal(userId, database) ?: throw NullPointerException("Пользователь не найден")
-
-            if (targetUser.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel)
-                throw Exception("Недостаточно прав для изменения роли этого пользователя")
-
-            val assignedRole = database.rolesQueries.selectRole(newRoleId).executeAsOneOrNull() ?: throw NullPointerException("Выбранная роль не найдена")
-            if (assignedRole.admin_level >= state.loggedInUser.roleEntity.adminLevel) {
-                throw Exception("Нельзя назначить роль с уровнем администратора, равным или превышающим ваш")
-            }
-
-            database.usersQueries.updateUserRole(roleId = newRoleId, id = userId)
         }
     }
 
@@ -224,8 +151,7 @@ class UsersDataRepository(
                 appLoginState.value.loggedInUser ?: throw NullPointerException("Пользователь не в аккаунте")
             database.usersQueries.selectWithPasswordById(
                 id
-            ) { id, login, password, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
-                canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports ->
+            ) { id, login, password, firstName, lastName, middleName, hireDate, isAdmin ->
                 Pair(
                     UserEntity.fromSelectData(
                         id = id,
@@ -234,19 +160,9 @@ class UsersDataRepository(
                         lastName = lastName,
                         middleName = middleName,
                         hireDate = hireDate ?: LocalDate.MIN,
-                        status = status,
-                        roleId = roleId,
-                        roleName = name ?: throw NullPointerException("Роль не найдена"),
-                        roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
-                        roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
-                        roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
-                        roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
-                        roleCanContributeToAssignedProjects = canContributeToAssignedProjects
-                            ?: throw NullPointerException("Роль не найдена"),
-                        roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
-                        roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                        isAdmin = isAdmin,
                     ),
-                    if (loggedInUser.roleEntity.isAdmin && (loggedInUser.id == id || loggedInUser.roleEntity.adminLevel > adminLevel))
+                    if (loggedInUser.isAdmin && (loggedInUser.id == id || !isAdmin))
                         password
                     else
                         ""
@@ -262,8 +178,6 @@ class UsersDataRepository(
         lastName: String,
         middleName: String?,
         hireDate: Long,
-        status: UserStatus,
-        roleId: Int
     ): Result<Int> {
         return runCatching {
             refreshLoggedInUser()
@@ -272,14 +186,10 @@ class UsersDataRepository(
             if (!state.isLoggedIn || state.loggedInUser == null)
                 throw Exception("Пользователь не в аккаунте")
 
-            if (!state.loggedInUser.roleEntity.isAdmin)
+            if (!state.loggedInUser.isAdmin)
                 throw Exception("Недостаточно прав для создания пользователей")
 
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
-
-            val assignedRole = database.rolesQueries.selectRole(roleId).executeAsOneOrNull() ?: throw NullPointerException("Выбранная роль не найдена")
-            if (assignedRole.admin_level >= state.loggedInUser.roleEntity.adminLevel)
-                throw Exception("Нельзя назначить роль с уровнем администратора, равным или превышающим ваш")
 
             database.usersQueries.insertUser(
                 login = login,
@@ -288,8 +198,8 @@ class UsersDataRepository(
                 lastName = lastName,
                 middleName = middleName,
                 hireDate = millisToLocalDate(hireDate),
-                status = status,
-                roleId = roleId).executeAsOne()
+                isAdmin = false
+            ).executeAsOne()
         }
     }
 
@@ -301,7 +211,7 @@ class UsersDataRepository(
             if (!state.isLoggedIn || state.loggedInUser == null)
                 throw Exception("Пользователь не в аккаунте")
 
-            if (!state.loggedInUser.roleEntity.isAdmin)
+            if (!state.loggedInUser.isAdmin)
                 throw Exception("Недостаточно прав для удаления пользователей")
 
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
@@ -309,9 +219,7 @@ class UsersDataRepository(
             val userToDelete =
                 getUserByIdInternal(id, database) ?: throw NullPointerException("Удаляемого пользователя не существует")
 
-            if (userToDelete.id == state.loggedInUser.id ||
-                userToDelete.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel
-            ) {
+            if (!state.loggedInUser.isAdmin || userToDelete.id == state.loggedInUser.id || userToDelete.isAdmin) {
                 throw Exception("Недостаточно прав для удаления этого пользователя")
             }
 
@@ -327,8 +235,6 @@ class UsersDataRepository(
         lastName: String?,
         middleName: String?,
         hireDate: Long?,
-        status: UserStatus?,
-        roleId: Int?
     ): Result<Unit> {
         return runCatching {
             refreshLoggedInUser()
@@ -337,24 +243,17 @@ class UsersDataRepository(
             if (!state.isLoggedIn || state.loggedInUser == null)
                 throw Exception("Пользователь не в аккаунте")
 
-            if (!state.loggedInUser.roleEntity.isAdmin)
+            if (!state.loggedInUser.isAdmin)
                 throw Exception("Недостаточно прав для редактирования пользователей")
 
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
 
             val userToEdit =
-                getUserByIdInternal(id, database) ?: throw NullPointerException("Редактируемого пользователя не существует")
+                getUserByIdInternal(id, database)
+                    ?: throw NullPointerException("Редактируемого пользователя не существует")
 
-            if (userToEdit.id != state.loggedInUser.id &&
-                userToEdit.roleEntity.adminLevel >= state.loggedInUser.roleEntity.adminLevel
-            ) {
+            if (!state.loggedInUser.isAdmin || userToEdit.id == state.loggedInUser.id || userToEdit.isAdmin) {
                 throw Exception("Недостаточно прав для редактирования этого пользователя")
-            }
-
-            if (roleId != null) {
-                val assignedRole = database.rolesQueries.selectRole(roleId).executeAsOneOrNull() ?: throw NullPointerException("Выбранная роль не найдена")
-                if (assignedRole.admin_level >= state.loggedInUser.roleEntity.adminLevel)
-                    throw Exception("Нельзя назначить роль с уровнем администратора, равным или превышающим ваш")
             }
 
             database.usersQueries.updateUser(
@@ -364,8 +263,7 @@ class UsersDataRepository(
                 lastName = lastName,
                 middleName = middleName,
                 hireDate = if (hireDate == null) null else millisToLocalDate(hireDate),
-                status = status,
-                roleId = roleId,
+                isAdmin = null,
                 id = id
             )
         }
@@ -380,8 +278,7 @@ class UsersDataRepository(
     ): UserEntity? =
         database.usersQueries.selectById(
             id
-        ) { id, login, firstName, lastName, middleName, hireDate, status, roleId, name, adminLevel, canViewUsers,
-            canAddProjects, canEditProjects, canContributeToAssignedProjects, canArchiveProjects, canMakeReports ->
+        ) { id, login, firstName, lastName, middleName, hireDate, isAdmin ->
             UserEntity.fromSelectData(
                 id = id,
                 login = login,
@@ -389,17 +286,7 @@ class UsersDataRepository(
                 lastName = lastName,
                 middleName = middleName,
                 hireDate = hireDate ?: LocalDate.MIN,
-                status = status,
-                roleId = roleId,
-                roleName = name ?: throw NullPointerException("Роль не найдена"),
-                roleAdminLevel = adminLevel ?: throw NullPointerException("Роль не найдена"),
-                roleCanViewUsers = canViewUsers ?: throw NullPointerException("Роль не найдена"),
-                roleCanAddProjects = canAddProjects ?: throw NullPointerException("Роль не найдена"),
-                roleCanEditProjects = canEditProjects ?: throw NullPointerException("Роль не найдена"),
-                roleCanContributeToAssignedProjects = canContributeToAssignedProjects
-                    ?: throw NullPointerException("Роль не найдена"),
-                roleCanArchiveProjects = canArchiveProjects ?: throw NullPointerException("Роль не найдена"),
-                roleCanMakeReports = canMakeReports ?: throw NullPointerException("Роль не найдена"),
+                isAdmin = isAdmin,
             )
         }.executeAsOneOrNull()
 }

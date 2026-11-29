@@ -27,8 +27,6 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import data.entity.UserEntity
-import entity.UserListSortType
-import entity.UserStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
@@ -93,7 +91,7 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                             )
                         }
                     }
-                    if (uiState.loggedInUser.roleEntity.isAdmin && !isSelectMode) {
+                    if (uiState.loggedInUser.isAdmin && !isSelectMode) {
                         OutlinedButton(
                             onClick = { navigator?.push(UserProfileScreen()) },
                             modifier = Modifier.padding(top = 8.dp).size(56.dp),
@@ -121,34 +119,6 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                         enabled = !isLoading,
                         label = { Text("Поиск") }
                     )
-                    ExposedDropdownMenuBox(
-                        expanded = uiState.isSortMenuExpanded,
-                        onExpandedChange = viewModel::onSortMenuExpandedChanged
-                    ) {
-                        OutlinedTextField(
-                            value = uiState.sortType.displayName,
-                            onValueChange = {},
-                            readOnly = true,
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = uiState.isSortMenuExpanded) },
-                            label = { Text(text = "Сортировать по") },
-                            enabled = !isLoading,
-                            modifier = Modifier.menuAnchor().width(160.dp)
-                        )
-                        ExposedDropdownMenu(
-                            expanded = uiState.isSortMenuExpanded,
-                            onDismissRequest = { viewModel.onSortMenuExpandedChanged(false) }
-                        ) {
-                            UserListSortType.entries.forEach {
-                                DropdownMenuItem(
-                                    text = { Text(text = it.displayName) },
-                                    enabled = !isLoading,
-                                    onClick = {
-                                        viewModel.onSortTypeChanged(it)
-                                        viewModel.onSortMenuExpandedChanged(false)
-                                    })
-                            }
-                        }
-                    }
                     OutlinedButton(
                         onClick = {
                             viewModel.search(
@@ -210,10 +180,8 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                                 UserRowCard(
                                     user = user,
                                     enabled = !isLoading,
-                                    showLogin = uiState.loggedInUser.roleEntity.isAdmin,
-                                    showEditControls = uiState.loggedInUser.roleEntity.isAdmin
-                                            && (uiState.loggedInUser.roleEntity.adminLevel > user.roleEntity.adminLevel
-                                            || uiState.loggedInUser.id == user.id) && !isSelectMode,
+                                    showLogin = uiState.loggedInUser.isAdmin,
+                                    showEditControls = uiState.loggedInUser.isAdmin && !isSelectMode,
                                     onOpenUser = { navigator?.push(UserProfileScreen(it)) },
                                     viewModel = viewModel,
                                     actionsSnackbarState = actionsSnackbarState,
@@ -293,42 +261,15 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                                     style = MaterialTheme.typography.titleMedium
                                 )
                             }
-                            TooltipArea(tooltip = {
-                                Card(
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                                ) { Text(text = user.status.displayName, modifier = Modifier.padding(8.dp)) }
-                            }) {
-                                when (user.status) {
-                                    UserStatus.ON_LEAVE -> Icon(
-                                        imageVector = Icons.Filled.WatchLater,
-                                        contentDescription = user.status.displayName,
-                                        tint = Color(0xFFFFD323)
-                                    )
-
-                                    UserStatus.SICK_LEAVE -> Icon(
-                                        imageVector = Icons.Filled.Sick,
-                                        contentDescription = user.status.displayName,
-                                        tint = Color(0xFF5C8AFF)
-                                    )
-
-                                    UserStatus.FIRED -> Icon(
-                                        imageVector = Icons.Filled.Dangerous,
-                                        contentDescription = user.status.displayName,
-                                        tint = Color(0xFFF85467)
-                                    )
-
-                                    else -> Unit
-                                }
-                            }
                         }
                     }
                     Text(
-                        text = user.roleEntity.name,
+                        text = "Работает с ${getDateMillisAsString(user.hireDateMillis)}",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
                 Box(modifier = Modifier.weight(1f))
-                Text(text = "Работает с ${getDateMillisAsString(user.hireDateMillis)}")
+                //Text(text = "Работает с ${getDateMillisAsString(user.hireDateMillis)}")
                 if (showEditControls) {
                     Box(modifier = Modifier.align(Alignment.CenterVertically)) {
                         IconButton(enabled = enabled, onClick = { isActionsMenuExpanded = !isActionsMenuExpanded }) {

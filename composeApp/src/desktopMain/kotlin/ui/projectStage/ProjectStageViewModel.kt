@@ -1,7 +1,6 @@
 package ui.projectStage
 
 import data.entity.ProjectStageEntity
-import data.entity.RoleEntity
 import data.entity.StageAttachmentEntity
 import data.entity.UserEntity
 import domain.AttachmentsRepository
@@ -27,18 +26,7 @@ data class ProjectStageUiState(
         login = "",
         firstName = "",
         lastName = "",
-        middleName = null,
-        roleEntity = RoleEntity(
-            id = -1,
-            name = "",
-            adminLevel = -1,
-            canViewUsers = false,
-            canAddProjects = false,
-            canEditProjects = false,
-            canContributeToAssignedProjects = false,
-            canArchiveProjects = false,
-            canMakeReports = false
-        )
+        middleName = null
     ),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
     val errorMessage: String? = null,
@@ -68,16 +56,16 @@ data class ProjectStageUiState(
         get() = members.any { it.id == loggedInUser.id }
 
     val canEditStage: Boolean
-        get() = !isProjectArchived && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canEditProjects)
+        get() = !isProjectArchived
 
     val isReadOnly: Boolean
         get() = !canEditStage
 
     val canAddAttachments: Boolean
-        get() = !isProjectArchived && isEditMode && (canEditStage || (loggedInUser.roleEntity.canContributeToAssignedProjects && isUserInTeam))
+        get() = !isProjectArchived && isEditMode && (canEditStage || isUserInTeam)
 
     val canManageTeam: Boolean
-        get() = !isProjectArchived && isEditMode && canEditStage && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.id == projectManagerId)
+        get() = !isProjectArchived && isEditMode && canEditStage && (loggedInUser.isAdmin || loggedInUser.id == projectManagerId)
 
     fun canDeleteAttachment(attachment: StageAttachmentEntity): Boolean {
         return !isProjectArchived && (canEditStage || attachment.userId == loggedInUser.id)

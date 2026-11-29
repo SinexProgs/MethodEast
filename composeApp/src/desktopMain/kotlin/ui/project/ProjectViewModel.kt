@@ -2,7 +2,6 @@ package ui.project
 
 import data.entity.ProjectEntity
 import data.entity.ProjectStageEntity
-import data.entity.RoleEntity
 import data.entity.UserEntity
 import domain.ProjectStagesRepository
 import domain.ProjectsRepository
@@ -26,17 +25,6 @@ data class ProjectUiState(
         firstName = "",
         lastName = "",
         middleName = null,
-        roleEntity = RoleEntity(
-            id = -1,
-            name = "",
-            adminLevel = -1,
-            canViewUsers = false,
-            canAddProjects = false,
-            canEditProjects = false,
-            canContributeToAssignedProjects = false,
-            canArchiveProjects = false,
-            canMakeReports = false
-        )
     ),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
     val errorMessage: String? = null,
@@ -58,22 +46,16 @@ data class ProjectUiState(
         get() = project != null
 
     val isReadOnly: Boolean
-        get() = if (isArchived) {
-            true
-        } else if (isEditMode) {
-            !loggedInUser.roleEntity.isAdmin && !loggedInUser.roleEntity.canEditProjects
-        } else {
-            !loggedInUser.roleEntity.isAdmin && !loggedInUser.roleEntity.canAddProjects
-        }
+        get() = isArchived
 
     val canArchiveProject: Boolean
-        get() = isEditMode && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canArchiveProjects)
+        get() = isEditMode
 
     val canDeleteProject: Boolean
-        get() = isEditMode && loggedInUser.roleEntity.isAdmin
+        get() = isEditMode && loggedInUser.isAdmin
 
     val canAddStages: Boolean
-        get() = isEditMode && !isArchived && (loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canEditProjects)
+        get() = isEditMode
 
     val isStatusLockedToDraft: Boolean
         get() = stages.isEmpty()

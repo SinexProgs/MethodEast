@@ -23,7 +23,6 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import data.entity.UserEntity
-import entity.UserStatus
 import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
 import ui.component.DatePickerModal
@@ -62,9 +61,8 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
         val isLoading =
             uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
         val isUserSelf = uiState.user != null && uiState.user.id == uiState.loggedInUser.id
-        val isHigherAdmin =
-            !isUserSelf && uiState.user != null && uiState.user.roleEntity.adminLevel >= uiState.loggedInUser.roleEntity.adminLevel
-        val isReadOnly = !uiState.loggedInUser.roleEntity.isAdmin || isHigherAdmin
+        val isHigherAdmin = !isUserSelf && uiState.user != null && uiState.user.isAdmin
+        val isReadOnly = !uiState.loggedInUser.isAdmin || isHigherAdmin
         val isEditMode = uiState.user != null
         val canEditRole = !isReadOnly && !isUserSelf
         LaunchedEffect(isHireDatePressed, isReadOnly) {
@@ -280,72 +278,6 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                     interactionSource = hireDateInteractionSource,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                ExposedDropdownMenuBox(
-                                    expanded = uiState.isRolesDropdownExpanded && canEditRole,
-                                    onExpandedChange = viewModel::onIsRolesDropdownExpandedChanged,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    OutlinedTextField(
-                                        value = uiState.selectedRole?.name ?: "",
-                                        onValueChange = {},
-                                        readOnly = true,
-                                        trailingIcon = {
-                                            if (canEditRole) ExposedDropdownMenuDefaults.TrailingIcon(
-                                                expanded = uiState.isRolesDropdownExpanded
-                                            ) else if (!isReadOnly)
-                                                Icon(imageVector = Icons.Default.Lock, contentDescription = null)
-                                        },
-                                        label = { Text(text = "Должность") },
-                                        enabled = !isLoading,
-                                        modifier = Modifier.menuAnchor().fillMaxWidth()
-                                    )
-                                    ExposedDropdownMenu(
-                                        expanded = uiState.isRolesDropdownExpanded && canEditRole,
-                                        onDismissRequest = { viewModel.onIsRolesDropdownExpandedChanged(false) }
-                                    ) {
-                                        uiState.availableRoles?.forEach {
-                                            DropdownMenuItem(
-                                                text = { Text(text = it.name) },
-                                                enabled = !isLoading && !isReadOnly && it.adminLevel < uiState.loggedInUser.roleEntity.adminLevel,
-                                                onClick = {
-                                                    viewModel.onRoleChanged(it)
-                                                    viewModel.onIsRolesDropdownExpandedChanged(false)
-                                                })
-                                        }
-                                    }
-                                }
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                                OutlinedGroupBox(
-                                    title = "Статус",
-                                    enabled = !isLoading,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column {
-                                        UserStatus.entries.forEach { status ->
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.selectable(
-                                                    selected = uiState.selectedStatus == status,
-                                                    enabled = !isLoading && !isReadOnly,
-                                                    onClick = { viewModel.onStatusChanged(status) },
-                                                    role = Role.RadioButton
-                                                ).height(32.dp)
-                                            ) {
-                                                RadioButton(
-                                                    selected = uiState.selectedStatus == status,
-                                                    enabled = !isLoading && !isReadOnly,
-                                                    onClick = null
-                                                )
-                                                Text(
-                                                    text = status.displayName,
-                                                    modifier = Modifier.weight(1f).alpha(if (!isLoading) 1f else 0.5f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }

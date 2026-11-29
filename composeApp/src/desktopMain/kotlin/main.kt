@@ -45,7 +45,6 @@ fun main() {
 private fun registerServices() {
     ServiceLocator.singleton { PostgresService() }
     ServiceLocator.singleton<UsersRepository> { UsersDataRepository() }
-    ServiceLocator.singleton<RolesRepository> { RolesDataRepository() }
     ServiceLocator.singleton<ProjectsRepository> { ProjectsDataRepository() }
     ServiceLocator.singleton<ProjectStagesRepository> { ProjectStagesDataRepository() }
     ServiceLocator.singleton<AttachmentsRepository> { AttachmentsDataRepository() }

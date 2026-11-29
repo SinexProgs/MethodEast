@@ -1,10 +1,10 @@
 package data.repository
 
 import data.db.PostgresService
-import data.entity.RoleEntity
 import data.entity.UserEntity
 import domain.ProjectStageMembersRepository
 import service.ServiceLocator
+import java.time.LocalDate
 
 class ProjectStageMembersDataRepository(
     private val postgresService: PostgresService = ServiceLocator.get()
@@ -12,25 +12,15 @@ class ProjectStageMembersDataRepository(
     override suspend fun getMembersByStageId(stageId: Int): Result<List<UserEntity>> {
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
-            database.projectStageMembersQueries.selectMembersByStageId(stageId) { id, login, first_name, last_name, middle_name, role_id, role_name, admin_level, can_view_users, can_add_projects, can_edit_projects, can_contribute_to_assigned_projects, can_archive_projects, can_make_reports ->
-                val role = RoleEntity(
-                    id = role_id,
-                    name = role_name,
-                    adminLevel = admin_level,
-                    canViewUsers = can_view_users,
-                    canAddProjects = can_add_projects,
-                    canEditProjects = can_edit_projects,
-                    canContributeToAssignedProjects = can_contribute_to_assigned_projects,
-                    canArchiveProjects = can_archive_projects,
-                    canMakeReports = can_make_reports
-                )
-                UserEntity(
+            database.projectStageMembersQueries.selectMembersByStageId(stageId) { id, login, firstName, lastName, middleName, hireDate, isAdmin ->
+                UserEntity.fromSelectData(
                     id = id,
                     login = login,
-                    firstName = first_name,
-                    lastName = last_name,
-                    middleName = middle_name,
-                    roleEntity = role
+                    firstName = firstName,
+                    lastName = lastName,
+                    middleName = middleName,
+                    hireDate = hireDate ?: LocalDate.MIN,
+                    isAdmin = isAdmin
                 )
             }.executeAsList()
         }

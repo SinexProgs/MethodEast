@@ -1,6 +1,5 @@
 package data.entity
 
-import entity.UserStatus
 import utils.localDateToMillis
 import java.time.LocalDate
 
@@ -11,8 +10,7 @@ data class UserEntity(
     val lastName: String,
     val middleName: String?,
     val hireDateMillis: Long = System.currentTimeMillis(),
-    val status: UserStatus = UserStatus.ACTIVE,
-    val roleEntity: RoleEntity
+    val isAdmin: Boolean = false
 ) {
     companion object {
         fun fromSelectData(
@@ -22,16 +20,7 @@ data class UserEntity(
             lastName: String,
             middleName: String?,
             hireDate: LocalDate = LocalDate.now(),
-            status: UserStatus = UserStatus.ACTIVE,
-            roleId: Int,
-            roleName: String,
-            roleAdminLevel: Short,
-            roleCanViewUsers: Boolean,
-            roleCanAddProjects: Boolean,
-            roleCanEditProjects: Boolean,
-            roleCanContributeToAssignedProjects: Boolean,
-            roleCanArchiveProjects: Boolean,
-            roleCanMakeReports: Boolean,
+            isAdmin: Boolean
         ): UserEntity {
             return UserEntity(
                 id = id,
@@ -40,18 +29,7 @@ data class UserEntity(
                 lastName = lastName,
                 middleName = middleName,
                 hireDateMillis = localDateToMillis(hireDate),
-                status = status,
-                roleEntity = RoleEntity(
-                    id = roleId,
-                    name = roleName,
-                    adminLevel = roleAdminLevel,
-                    canViewUsers = roleCanViewUsers,
-                    canAddProjects = roleCanAddProjects,
-                    canEditProjects = roleCanEditProjects,
-                    canContributeToAssignedProjects = roleCanContributeToAssignedProjects,
-                    canArchiveProjects = roleCanArchiveProjects,
-                    canMakeReports = roleCanMakeReports,
-                )
+                isAdmin = isAdmin
             )
         }
     }

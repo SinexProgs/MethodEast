@@ -1,5 +1,3 @@
-import entity.UserStatus;
-
 CREATE TABLE IF NOT EXISTS users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     login VARCHAR(32) UNIQUE NOT NULL,
@@ -8,8 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_name VARCHAR(64) NOT NULL,
     middle_name VARCHAR(64),
     hire_date DATE DEFAULT CURRENT_DATE,
-    status VARCHAR(32) AS UserStatus NOT NULL DEFAULT 'ACTIVE',
-    role_id INT NOT NULL REFERENCES roles(id) ON DELETE RESTRICT
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 hasLoginPassword:
@@ -18,49 +15,33 @@ FROM users
 WHERE login = :login AND password = :password;
 
 selectByLoginPassword:
-SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
-       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
-       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+SELECT id, login, first_name, last_name, middle_name, hire_date, is_admin
 FROM users
-LEFT JOIN roles ON users.role_id = roles.id
 WHERE login = :login AND password = :password;
 
 selectById:
-SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
-       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
-       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+SELECT id, login, first_name, last_name, middle_name, hire_date, is_admin
 FROM users
-LEFT JOIN roles ON users.role_id = roles.id
-WHERE users.id = :id;
+WHERE id = :id;
 
 selectWithPasswordById:
-SELECT users.id, users.login, users.password, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
-       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
-       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+SELECT id, login, password, first_name, last_name, middle_name, hire_date, is_admin
 FROM users
-LEFT JOIN roles ON users.role_id = roles.id
-WHERE users.id = :id;
+WHERE id = :id;
 
 selectUsersPaged:
-SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
-       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
-       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports,
+SELECT id, login, first_name, last_name, middle_name, hire_date, is_admin,
        COUNT(*) OVER () AS total_count
 FROM users
-LEFT JOIN roles ON users.role_id = roles.id
-WHERE :searchRegex IS NULL OR users.first_name ~* :searchRegex OR users.last_name ~* :searchRegex
-   OR users.middle_name ~* :searchRegex OR users.login ~* :searchRegex
-ORDER BY
-    CASE WHEN :sortType = 'ROLE' THEN roles.id END,
-    CASE WHEN :sortType = 'HIRE_DATE' THEN users.hire_date END,
-    CASE WHEN :sortType = 'STATUS' THEN users.status END,
-    users.last_name, users.first_name, users.middle_name
+WHERE :searchRegex IS NULL OR first_name ~* :searchRegex OR last_name ~* :searchRegex
+   OR middle_name ~* :searchRegex OR login ~* :searchRegex
+ORDER BY last_name, first_name, middle_name
 LIMIT :usersPerPage
 OFFSET :usersPerPage * :page;
 
 insertUser:
-INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, status, role_id)
-VALUES (:login, :password, :firstName, :lastName, :middleName, :hireDate, :status, :roleId)
+INSERT INTO users (login, password, first_name, last_name, middle_name, hire_date, is_admin)
+VALUES (:login, :password, :firstName, :lastName, :middleName, :hireDate, :isAdmin)
 RETURNING id;
 
 deleteUser:
@@ -68,12 +49,9 @@ DELETE FROM users
 WHERE id = ?;
 
 selectAllUsersWithRole:
-SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.status,
-       users.role_id, roles.name, roles.admin_level, roles.can_view_users, roles.can_add_projects, roles.can_edit_projects,
-       roles.can_contribute_to_assigned_projects, roles.can_archive_projects, roles.can_make_reports
+SELECT id, login, first_name, last_name, middle_name, hire_date, is_admin
 FROM users
-LEFT JOIN roles ON users.role_id = roles.id
-ORDER BY roles.admin_level DESC, roles.name, users.last_name, users.first_name;
+ORDER BY last_name, first_name, middle_name;
 
 updateUser:
 UPDATE users
@@ -87,11 +65,5 @@ SET
         ELSE NULLIF(:middleName, '')
     END,
     hire_date = COALESCE(:hireDate, hire_date),
-    status = COALESCE(:status, status),
-    role_id = COALESCE(:roleId, role_id)
-WHERE id = :id;
-
-updateUserRole:
-UPDATE users
-SET role_id = :roleId
+    is_admin = COALESCE(:isAdmin, is_admin)
 WHERE id = :id;

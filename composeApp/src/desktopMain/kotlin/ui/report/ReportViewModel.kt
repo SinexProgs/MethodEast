@@ -1,7 +1,6 @@
 package ui.report
 
 import data.entity.ProjectEntity
-import data.entity.RoleEntity
 import data.entity.UserEntity
 import domain.ProjectStagesRepository
 import domain.ProjectsRepository
@@ -37,17 +36,6 @@ data class ReportUiState(
         firstName = "",
         lastName = "",
         middleName = null,
-        roleEntity = RoleEntity(
-            id = -1,
-            name = "",
-            adminLevel = -1,
-            canViewUsers = false,
-            canAddProjects = false,
-            canEditProjects = false,
-            canContributeToAssignedProjects = false,
-            canArchiveProjects = false,
-            canMakeReports = false
-        )
     ),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
     val errorMessage: String? = null,
@@ -60,7 +48,7 @@ data class ReportUiState(
     val isGenerating: Boolean = false
 ) {
     val canMakeReports: Boolean
-        get() = loggedInUser.roleEntity.isAdmin || loggedInUser.roleEntity.canMakeReports
+        get() = true
 
     val earliestProjectDate: LocalDate
         get() = allProjects.minOfOrNull { it.createdDate } ?: LocalDate.now()

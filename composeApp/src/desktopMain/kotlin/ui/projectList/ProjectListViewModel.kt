@@ -1,7 +1,6 @@
 package ui.projectList
 
 import data.entity.ProjectEntity
-import data.entity.RoleEntity
 import data.entity.UserEntity
 import domain.ProjectsRepository
 import domain.UsersRepository
@@ -24,17 +23,6 @@ data class ProjectListUiState(
         firstName = "",
         lastName = "",
         middleName = null,
-        roleEntity = RoleEntity(
-            id = -1,
-            name = "",
-            adminLevel = -1,
-            canViewUsers = false,
-            canAddProjects = false,
-            canEditProjects = false,
-            canContributeToAssignedProjects = false,
-            canArchiveProjects = false,
-            canMakeReports = false
-        )
     ),
     val state: GeneralScreenState = GeneralScreenState.LOADING,
     val errorMessage: String? = null,
@@ -51,13 +39,13 @@ data class ProjectListUiState(
     val isSavingProject: Boolean = false
 ) {
     val canAddProjects: Boolean
-        get() = loggedInUser.roleEntity.canAddProjects || loggedInUser.roleEntity.isAdmin
+        get() = true
 
     val canEditProjects: Boolean
-        get() = loggedInUser.roleEntity.canEditProjects || loggedInUser.roleEntity.isAdmin
+        get() = true
 
     val canDeleteProjects: Boolean
-        get() = loggedInUser.roleEntity.isAdmin
+        get() = loggedInUser.isAdmin
 
     val filteredAndSortedProjects: List<ProjectEntity>
         get() {

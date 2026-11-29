@@ -42,11 +42,13 @@ class ProjectStageScreen(
     private val stage: ProjectStageEntity? = null,
     private val projectId: Int,
     private val isProjectArchived: Boolean = false,
+    private val projectManagerId: Int,
     private val onStageSaved: (() -> Unit)? = null,
     private val viewModel: ProjectStageViewModel = ProjectStageViewModel(
         initialStage = stage,
         projectId = projectId,
-        isProjectArchived = isProjectArchived
+        isProjectArchived = isProjectArchived,
+        projectManagerId = projectManagerId
     )
 ) : Screen {
 
@@ -721,13 +723,6 @@ fun ProjectStageScreenContent(
                                                                         style = MaterialTheme.typography.bodyMedium,
                                                                         fontWeight = FontWeight.Medium,
                                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                                    )
-                                                                    Text(
-                                                                        text = member.roleEntity.name,
-                                                                        style = MaterialTheme.typography.bodySmall,
-                                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                                            alpha = 0.7f
-                                                                        )
                                                                     )
                                                                 }
 
