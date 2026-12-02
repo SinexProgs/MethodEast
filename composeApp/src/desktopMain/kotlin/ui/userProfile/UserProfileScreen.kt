@@ -56,7 +56,7 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
         val isLoading =
             uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
         val isUserSelf = uiState.user != null && uiState.user.id == uiState.loggedInUser.id
-        val isHigherAdmin = !isUserSelf && uiState.user != null
+        val isHigherAdmin = !isUserSelf && !uiState.loggedInUser.isAdmin
         val isReadOnly = !uiState.loggedInUser.isAdmin || isHigherAdmin
         val isEditMode = uiState.user != null
         val canEditRole = !isReadOnly && !isUserSelf
