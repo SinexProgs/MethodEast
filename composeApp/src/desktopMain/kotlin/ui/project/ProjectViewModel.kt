@@ -277,6 +277,10 @@ class ProjectViewModel(
                 }
             }
         }
+
+        if (targetArchived) {
+            saveProject(onSuccess, onError)
+        }
     }
 
     fun saveProject(
