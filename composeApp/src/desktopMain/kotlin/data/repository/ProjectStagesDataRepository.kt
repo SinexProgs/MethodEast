@@ -10,6 +10,25 @@ import java.time.LocalDate
 class ProjectStagesDataRepository(
     private val postgresService: PostgresService = ServiceLocator.get()
 ) : ProjectStagesRepository {
+    override suspend fun getAllStages(): Result<List<ProjectStageEntity>> {
+        return runCatching {
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+            database.projectStagesQueries.selectAllStages { id, projId, name, taskDescription, plannedStartDate, plannedEndDate, actualStartDate, actualEndDate, status ->
+                ProjectStageEntity(
+                    id = id,
+                    projectId = projId,
+                    name = name,
+                    taskDescription = taskDescription,
+                    plannedStartDate = plannedStartDate,
+                    plannedEndDate = plannedEndDate,
+                    actualStartDate = actualStartDate,
+                    actualEndDate = actualEndDate,
+                    status = status
+                )
+            }.executeAsList()
+        }
+    }
+
     override suspend fun getStagesByProjectId(projectId: Int): Result<List<ProjectStageEntity>> {
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")

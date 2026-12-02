@@ -3,9 +3,7 @@
 package ui.userProfile
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -14,8 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -26,7 +22,7 @@ import data.entity.UserEntity
 import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
 import ui.component.DatePickerModal
-import ui.component.OutlinedGroupBox
+import ui.component.ClickableInteractionSource
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
 import ui.utils.MvvmScreen
@@ -53,40 +49,38 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
     fun UserProfileScreenContent(viewModel: UserProfileViewModel, uiState: UserProfileUiState, navigator: Navigator?) {
         var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
         var isDeleteConfirmDialogOpened by remember { mutableStateOf(false) }
-        val hireDateInteractionSource = remember { MutableInteractionSource() }
-        val isHireDatePressed by hireDateInteractionSource.collectIsPressedAsState()
+        //val hireDateInteractionSource = remember { MutableInteractionSource() }
         val snackbarState = remember { SnackbarHostState() }
         val coroutineScope = rememberCoroutineScope()
 
         val isLoading =
             uiState.state == GeneralScreenState.LOADING || uiState.state == GeneralScreenState.SILENT_LOADING
         val isUserSelf = uiState.user != null && uiState.user.id == uiState.loggedInUser.id
-        val isHigherAdmin = !isUserSelf && uiState.user != null && uiState.user.isAdmin
+        val isHigherAdmin = !isUserSelf && uiState.user != null
         val isReadOnly = !uiState.loggedInUser.isAdmin || isHigherAdmin
         val isEditMode = uiState.user != null
         val canEditRole = !isReadOnly && !isUserSelf
-        LaunchedEffect(isHireDatePressed, isReadOnly) {
-            if (isHireDatePressed && !isReadOnly)
-                viewModel.onIsHireDatePickerOpenedChanged(true)
-        }
+
+        val hireDateInteractionSource = ClickableInteractionSource(
+            enabled = !isReadOnly,
+            onClick = { viewModel.onIsHireDatePickerOpenedChanged(true) }
+        )
 
         Column(modifier = Modifier.fillMaxSize()) {
-            when {
-                uiState.state == GeneralScreenState.LOADING -> {
+            when (uiState.state) {
+                GeneralScreenState.LOADING -> {
                     CircularProgressIndicator(
                         strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth * 2f,
                         modifier = Modifier.size(96.dp)
                     )
                 }
-
-                uiState.state == GeneralScreenState.ERROR -> {
+                GeneralScreenState.ERROR -> {
                     BigErrorMessage(
                         errorMessage = uiState.errorMessage ?: "Не удалось открыть пользователя.",
                         onRetry = { viewModel.refreshUser() }
                     )
                 }
-
-                uiState.state == GeneralScreenState.SILENT_LOADING || uiState.state == GeneralScreenState.LOADED -> {
+                GeneralScreenState.SILENT_LOADING, GeneralScreenState.LOADED -> {
                     Surface(
                         shadowElevation = 8.dp,
                         color = MaterialTheme.colorScheme.surface,
@@ -236,17 +230,19 @@ class UserProfileScreen(private val user: UserEntity? = null) : Screen {
                                         value = uiState.passwordText,
                                         label = { Text("Пароль") },
                                         visualTransformation = if (!uiState.isPasswordShowed) PasswordVisualTransformation() else VisualTransformation.None,
-                                        trailingIcon = { if (!isReadOnly) {
-                                            IconToggleButton(
-                                                checked = uiState.isPasswordShowed,
-                                                onCheckedChange = viewModel::onIsPasswordShowedChanged
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (uiState.isPasswordShowed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                                    contentDescription = "Показать/скрыть пароль"
-                                                )
+                                        trailingIcon = {
+                                            if (!isReadOnly) {
+                                                IconToggleButton(
+                                                    checked = uiState.isPasswordShowed,
+                                                    onCheckedChange = viewModel::onIsPasswordShowedChanged
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (uiState.isPasswordShowed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                                        contentDescription = "Показать/скрыть пароль"
+                                                    )
+                                                }
                                             }
-                                        } },
+                                        },
                                         readOnly = isReadOnly,
                                         singleLine = true,
                                         enabled = !isLoading,

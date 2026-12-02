@@ -3,6 +3,7 @@ package data.entity
 import utils.getDateMillisAsString
 import utils.localDateToMillis
 import java.time.LocalDate
+import kotlin.math.ceil
 
 data class StageAttachmentEntity(
     val id: Int,
@@ -21,9 +22,9 @@ data class StageAttachmentEntity(
             val kb = fileSizeBytes / 1024.0
             return if (kb >= 1024.0) {
                 val mb = kb / 1024.0
-                "Размер: %.1f Мб".format(mb)
+                "%.1f Мб".format(ceil(mb * 10.0) / 10.0)
             } else {
-                "Размер: %.0f Кб".format(kb)
+                "%.0f Кб".format(ceil(kb))
             }
         }
 }

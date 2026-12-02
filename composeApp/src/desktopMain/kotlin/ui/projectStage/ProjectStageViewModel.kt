@@ -53,7 +53,7 @@ data class ProjectStageUiState(
         get() = stage != null
 
     val isUserInTeam: Boolean
-        get() = members.any { it.id == loggedInUser.id }
+        get() = members.any { it.id == loggedInUser.id } || projectManagerId == loggedInUser.id
 
     val canEditStage: Boolean
         get() = !isProjectArchived

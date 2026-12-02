@@ -36,7 +36,7 @@ fun main() {
             onCloseRequest = { runBlocking { ServiceLocator.get<PostgresService>().disconnect() }; exitApplication() },
             title = "MethodEast",
         ) {
-            window.minimumSize = Dimension(640, 480)
+            window.minimumSize = Dimension(1024, 768)
             App()
         }
     }

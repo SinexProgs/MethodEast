@@ -9,6 +9,14 @@ import java.time.LocalDate
 class ProjectStageMembersDataRepository(
     private val postgresService: PostgresService = ServiceLocator.get()
 ) : ProjectStageMembersRepository {
+    override suspend fun getAllStageMembers(): Result<List<Pair<Int, Int>>> {
+        return runCatching {
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+            database.projectStageMembersQueries.selectAllStageMembers { stageId, userId ->
+                Pair(stageId, userId)
+            }.executeAsList()
+        }
+    }
     override suspend fun getMembersByStageId(stageId: Int): Result<List<UserEntity>> {
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")

@@ -23,6 +23,40 @@ JOIN users ON attachments.user_id = users.id
 WHERE attachments.stage_id = :stageId
 ORDER BY attachments.id DESC;
 
+selectAttachmentsByProjectId:
+SELECT
+    attachments.id,
+    attachments.stage_id,
+    attachments.file_name,
+    attachments.created_date,
+    attachments.user_id,
+    length(attachments.content) AS file_size_bytes,
+    users.first_name AS user_first_name,
+    users.last_name AS user_last_name,
+    users.middle_name AS user_middle_name
+FROM attachments
+JOIN users ON attachments.user_id = users.id
+JOIN project_stages ON attachments.stage_id = project_stages.id
+WHERE project_stages.project_id = :projectId
+ORDER BY attachments.id DESC;
+
+selectAttachmentsByAuthorId:
+SELECT
+    attachments.id,
+    attachments.stage_id,
+    attachments.file_name,
+    attachments.created_date,
+    attachments.user_id,
+    length(attachments.content) AS file_size_bytes,
+    users.first_name AS user_first_name,
+    users.last_name AS user_last_name,
+    users.middle_name AS user_middle_name
+FROM attachments
+JOIN users ON attachments.user_id = users.id
+JOIN project_stages ON attachments.stage_id = project_stages.id
+WHERE attachments.user_id = :authorId
+ORDER BY attachments.id DESC;
+
 selectAttachmentContentById:
 SELECT content, file_name
 FROM attachments

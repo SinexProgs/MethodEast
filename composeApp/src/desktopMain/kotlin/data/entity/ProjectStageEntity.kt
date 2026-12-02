@@ -13,4 +13,10 @@ data class ProjectStageEntity(
     val actualStartDate: LocalDate? = null,
     val actualEndDate: LocalDate? = null,
     val status: StageStatus = StageStatus.SCHEDULED
-)
+) {
+    val isStartDateOverdue: Boolean
+        get() = if (actualStartDate != null) (actualStartDate > plannedStartDate) else (status == StageStatus.SCHEDULED && LocalDate.now() > plannedStartDate)
+
+    val isEndDateOverdue: Boolean
+        get() = if (actualEndDate != null) (actualEndDate > plannedEndDate) else ((status != StageStatus.COMPLETED && status != StageStatus.CANCELLED) && LocalDate.now() > plannedEndDate)
+}

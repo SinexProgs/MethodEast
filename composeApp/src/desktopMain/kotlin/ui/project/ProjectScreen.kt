@@ -24,9 +24,9 @@ import data.entity.ProjectEntity
 import data.entity.ProjectStageEntity
 import data.entity.UserEntity
 import entity.ProjectStatus
-import entity.StageStatus
 import kotlinx.coroutines.launch
 import ui.component.BigErrorMessage
+import ui.component.ClickableInteractionSource
 import ui.component.DatePickerModal
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
@@ -39,8 +39,8 @@ import java.time.LocalDate
 
 class ProjectScreen(
     private val project: ProjectEntity? = null,
-    private val viewModel: ProjectViewModel = ProjectViewModel(initialProject = project))
-    : Screen {
+    private val viewModel: ProjectViewModel = ProjectViewModel(initialProject = project)
+) : Screen {
 
     @Composable
     override fun Content() {
@@ -137,24 +137,38 @@ fun ProjectScreenContent(
     onReloadStages: () -> Unit = {}
 ) {
     var isUnsavedChangesDialogOpened by remember { mutableStateOf(false) }
-
     val managerFullName = remember(uiState.manager) {
         val mgr = uiState.manager
-        if (mgr != null) {
-            val middle = if (mgr.middleName != null) " ${mgr.middleName}" else ""
-            "${mgr.lastName} ${mgr.firstName}$middle"
-        } else {
-            "Не выбран"
-        }
+        mgr?.fullNameString ?: "Не выбран"
     }
-
     val createdDateStr = remember(uiState.createdDate) {
         getDateMillisAsString(localDateToMillis(uiState.createdDate))
     }
-
     val finishedDateStr = remember(uiState.finishedDate) {
         uiState.finishedDate?.let { getDateMillisAsString(localDateToMillis(it)) } ?: "Не указана"
     }
+
+    val onOpenManagerSelector = {
+        if (!uiState.isReadOnly) {
+            navigator?.push(
+                UserListScreen(
+                    isSelectMode = true,
+                    onSelect = { selectedUser ->
+                        onManagerSelected(selectedUser)
+                        navigator.pop()
+                    }
+                )
+            )
+        }
+    }
+    val managerInteractionSource =
+        ClickableInteractionSource(enabled = !uiState.isReadOnly, onClick = onOpenManagerSelector)
+    val creationDateInteractionSource = ClickableInteractionSource(
+        enabled = !uiState.isReadOnly,
+        onClick = { onIsCreatedDatePickerOpenedChanged(true) })
+    val finishedDateInteractionSource = ClickableInteractionSource(
+        enabled = uiState.isFinishedDateEnabled,
+        onClick = { onIsFinishedDatePickerOpenedChanged(true) })
 
     Box(
         modifier = Modifier
@@ -294,46 +308,14 @@ fun ProjectScreenContent(
                                     maxLines = 6
                                 )
 
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(8.dp),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Руководитель проекта",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                text = managerFullName,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-
+                                OutlinedTextField(
+                                    value = uiState.manager?.fullNameString ?: "",
+                                    readOnly = true,
+                                    onValueChange = {},
+                                    label = { Text("Руководитель проекта") },
+                                    trailingIcon = {
                                         IconButton(
-                                            onClick = {
-                                                if (!uiState.isReadOnly) {
-                                                    navigator?.push(
-                                                        UserListScreen(
-                                                            isSelectMode = true,
-                                                            onSelect = { selectedUser ->
-                                                                onManagerSelected(selectedUser)
-                                                                navigator.pop()
-                                                            }
-                                                        )
-                                                    )
-                                                }
-                                            },
+                                            onClick = onOpenManagerSelector,
                                             enabled = !uiState.isReadOnly
                                         ) {
                                             Icon(
@@ -341,8 +323,11 @@ fun ProjectScreenContent(
                                                 contentDescription = "Выбрать руководителя"
                                             )
                                         }
-                                    }
-                                }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth(),
+                                    interactionSource = managerInteractionSource
+                                )
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -493,6 +478,7 @@ fun ProjectScreenContent(
                                                 )
                                             }
                                         },
+                                        interactionSource = creationDateInteractionSource,
                                         modifier = Modifier.fillMaxWidth()
                                     )
 
@@ -513,6 +499,7 @@ fun ProjectScreenContent(
                                                 )
                                             }
                                         },
+                                        interactionSource = finishedDateInteractionSource,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
@@ -586,11 +573,7 @@ private fun StageRowCard(
         stage.actualStartDate ?: stage.plannedStartDate
     }
     val isStartDateOverdue = remember(stage, today) {
-        if (stage.actualStartDate != null) {
-            stage.actualStartDate > stage.plannedStartDate
-        } else {
-            today > stage.plannedStartDate && stage.status == StageStatus.SCHEDULED
-        }
+        stage.isStartDateOverdue
     }
     val startDateStr = remember(startDate) {
         getDateMillisAsString(localDateToMillis(startDate))
@@ -600,11 +583,7 @@ private fun StageRowCard(
         stage.actualEndDate ?: stage.plannedEndDate
     }
     val isEndDateOverdue = remember(stage, today) {
-        if (stage.actualEndDate != null) {
-            stage.actualEndDate > stage.plannedEndDate
-        } else {
-            today > stage.plannedEndDate && stage.status != StageStatus.COMPLETED && stage.status != StageStatus.CANCELLED
-        }
+        stage.isEndDateOverdue
     }
     val endDateStr = remember(endDate) {
         getDateMillisAsString(localDateToMillis(endDate))

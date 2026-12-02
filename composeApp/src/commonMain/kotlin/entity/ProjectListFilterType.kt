@@ -1,7 +1,7 @@
 package entity
 
 enum class ProjectListFilterType(val displayName: String) {
-    ALL_EXCEPT_ARCHIVED("Все (активные)"),
+    ALL_EXCEPT_ARCHIVED("Все (неархивированные)"),
     DRAFT("Черновики"),
     SCHEDULED("Запланированные"),
     IN_PROGRESS("В работе"),

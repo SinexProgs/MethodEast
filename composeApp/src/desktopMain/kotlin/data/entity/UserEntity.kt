@@ -12,6 +12,10 @@ data class UserEntity(
     val hireDateMillis: Long = System.currentTimeMillis(),
     val isAdmin: Boolean = false
 ) {
+    val fullNameString = "$lastName $firstName".let {
+        if (middleName == null) it else "$it $middleName"
+    }
+
     companion object {
         fun fromSelectData(
             id: Int,

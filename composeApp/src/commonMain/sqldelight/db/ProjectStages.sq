@@ -12,17 +12,13 @@ CREATE TABLE IF NOT EXISTS project_stages (
     status VARCHAR(32) AS StageStatus NOT NULL DEFAULT 'SCHEDULED'
 );
 
+selectAllStages:
+SELECT *
+FROM project_stages
+ORDER BY planned_start_date ASC;
+
 selectStagesByProjectId:
-SELECT 
-    id,
-    project_id,
-    name,
-    task_description,
-    planned_start_date,
-    planned_end_date,
-    actual_start_date,
-    actual_end_date,
-    status
+SELECT *
 FROM project_stages
 WHERE project_id = :projectId
 ORDER BY planned_start_date ASC;

@@ -13,15 +13,43 @@ class AttachmentsDataRepository(
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
             database.attachmentsQueries.selectAttachmentsByStageId(stageId) { id, sId, fileName, createdDate, userId, fileSizeBytes, userFirstName, userLastName, userMiddleName ->
-                val fullName = buildString {
-                    append(userLastName)
-                    append(" ")
-                    append(userFirstName)
-                    if (userMiddleName != null) {
-                        append(" ")
-                        append(userMiddleName)
-                    }
-                }
+                val fullName = getFullName(userLastName, userFirstName, userMiddleName)
+                StageAttachmentEntity(
+                    id = id,
+                    stageId = sId,
+                    fileName = fileName,
+                    createdDate = createdDate,
+                    userId = userId,
+                    userFullName = fullName,
+                    fileSizeBytes = fileSizeBytes.toLong()
+                )
+            }.executeAsList()
+        }
+    }
+
+    override suspend fun getAttachmentsByProjectId(projectId: Int): Result<List<StageAttachmentEntity>> {
+        return runCatching {
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+            database.attachmentsQueries.selectAttachmentsByProjectId(projectId) { id, sId, fileName, createdDate, userId, fileSizeBytes, userFirstName, userLastName, userMiddleName ->
+                val fullName = getFullName(userLastName, userFirstName, userMiddleName)
+                StageAttachmentEntity(
+                    id = id,
+                    stageId = sId,
+                    fileName = fileName,
+                    createdDate = createdDate,
+                    userId = userId,
+                    userFullName = fullName,
+                    fileSizeBytes = fileSizeBytes.toLong()
+                )
+            }.executeAsList()
+        }
+    }
+
+    override suspend fun getAttachmentsByAuthorId(authorId: Int): Result<List<StageAttachmentEntity>> {
+        return runCatching {
+            val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
+            database.attachmentsQueries.selectAttachmentsByAuthorId(authorId) { id, sId, fileName, createdDate, userId, fileSizeBytes, userFirstName, userLastName, userMiddleName ->
+                val fullName = getFullName(userLastName, userFirstName, userMiddleName)
                 StageAttachmentEntity(
                     id = id,
                     stageId = sId,
@@ -66,6 +94,12 @@ class AttachmentsDataRepository(
         return runCatching {
             val database = postgresService.database ?: throw NullPointerException("База данных не инициализирована")
             database.attachmentsQueries.deleteAttachment(id)
+        }
+    }
+
+    private fun getFullName(lastName: String, firstName: String, middleName: String?): String {
+        return "$lastName $firstName".let {
+            if (middleName == null) it else "$it $middleName"
         }
     }
 }

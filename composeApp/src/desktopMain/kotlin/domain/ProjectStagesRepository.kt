@@ -5,6 +5,7 @@ import entity.StageStatus
 import java.time.LocalDate
 
 interface ProjectStagesRepository {
+    suspend fun getAllStages(): Result<List<ProjectStageEntity>>
     suspend fun getStagesByProjectId(projectId: Int): Result<List<ProjectStageEntity>>
     suspend fun insertStage(
         projectId: Int,

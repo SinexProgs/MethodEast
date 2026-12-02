@@ -12,6 +12,10 @@ fun getDateMillisAsString(dateMillis: Long): String {
     return dateFormatter.format(Instant.ofEpochMilli(dateMillis))
 }
 
+fun getLocalDateAsString(localDate: LocalDate): String {
+    return dateFormatter.format(localDate)
+}
+
 fun localDateToMillis(localDate: LocalDate): Long {
     return localDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 }

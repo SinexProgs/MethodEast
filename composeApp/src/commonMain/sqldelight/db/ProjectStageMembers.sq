@@ -4,6 +4,10 @@ CREATE TABLE IF NOT EXISTS project_stage_members (
     PRIMARY KEY (stage_id, user_id)
 );
 
+selectAllStageMembers:
+SELECT *
+FROM project_stage_members;
+
 selectMembersByStageId:
 SELECT users.id, users.login, users.first_name, users.last_name, users.middle_name, users.hire_date, users.is_admin
 FROM project_stage_members

@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.component.BigErrorMessage
+import ui.component.ClickableInteractionSource
 import ui.component.DatePickerModal
 import ui.component.SimplerAlertDialog
 import ui.entity.GeneralScreenState
@@ -248,6 +249,13 @@ fun ProjectStageScreenContent(
         uiState.actualEndDate?.let { getDateMillisAsString(localDateToMillis(it)) } ?: "Не указана"
     }
 
+    val plannedStartDateInteractionSource = ClickableInteractionSource(
+        enabled = !uiState.isReadOnly,
+        onClick = { onIsPlannedStartDatePickerOpenChanged(true) })
+    val plannedEndDateInteractionSource = ClickableInteractionSource(
+        enabled = !uiState.isReadOnly,
+        onClick = { onIsPlannedEndDatePickerOpenChanged(true) })
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -383,6 +391,7 @@ fun ProjectStageScreenContent(
                                                 Icon(Icons.Default.DateRange, contentDescription = null)
                                             }
                                         },
+                                        interactionSource = plannedStartDateInteractionSource,
                                         modifier = Modifier.weight(1f)
                                     )
 
@@ -399,6 +408,7 @@ fun ProjectStageScreenContent(
                                                 Icon(Icons.Default.DateRange, contentDescription = null)
                                             }
                                         },
+                                        interactionSource = plannedEndDateInteractionSource,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -502,7 +512,7 @@ fun ProjectStageScreenContent(
                                                         Spacer(modifier = Modifier.width(16.dp))
 
                                                         Text(
-                                                            text = attachment.fileSizeFormatted,
+                                                            text = "Размер: ${attachment.fileSizeFormatted}",
                                                             style = MaterialTheme.typography.bodyMedium,
                                                             color = MaterialTheme.colorScheme.onSurface
                                                         )
@@ -712,12 +722,7 @@ fun ProjectStageScreenContent(
                                                                 verticalAlignment = Alignment.CenterVertically
                                                             ) {
                                                                 Column(modifier = Modifier.weight(1f)) {
-                                                                    val fullName = buildString {
-                                                                        append(member.lastName)
-                                                                        append(" ")
-                                                                        append(member.firstName)
-                                                                        member.middleName?.let { append(" ").append(it) }
-                                                                    }
+                                                                    val fullName = member.fullNameString
                                                                     Text(
                                                                         text = fullName,
                                                                         style = MaterialTheme.typography.bodyMedium,

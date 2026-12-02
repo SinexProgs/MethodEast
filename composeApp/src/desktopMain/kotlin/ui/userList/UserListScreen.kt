@@ -179,7 +179,7 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
                             items(uiState.users, key = { it.id }) { user ->
                                 UserRowCard(
                                     user = user,
-                                    enabled = !isLoading,
+                                    enabled = !isLoading && (uiState.loggedInUser.isAdmin || isSelectMode),
                                     showLogin = uiState.loggedInUser.isAdmin,
                                     showEditControls = uiState.loggedInUser.isAdmin && !isSelectMode,
                                     onOpenUser = { navigator?.push(UserProfileScreen(it)) },
@@ -233,9 +233,7 @@ class UserListScreen(val isSelectMode: Boolean = false, val onSelect: ((UserEnti
     ) {
         var isActionsMenuExpanded by remember { mutableStateOf(false) }
         var isDeleteConfirmDialogOpened by remember { mutableStateOf(false) }
-        val fullNameString = "${user.lastName} ${user.firstName}".let {
-            if (user.middleName == null) it else it + " ${user.middleName}"
-        }
+        val fullNameString = user.fullNameString
 
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
